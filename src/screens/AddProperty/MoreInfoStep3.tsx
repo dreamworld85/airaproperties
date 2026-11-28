@@ -170,17 +170,17 @@ export default function MoreInfoStep3() {
             <div className="flex flex-col gap-2">
               <span className="text-[11.5px] font-bold text-[#091F40]/80">No. of Bedrooms</span>
               <div className="flex flex-wrap gap-2.5">
-                {["1", "2", "3", "4", "5", "5+"].map((count) => {
+                {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "10+"].map((count) => {
                   const numCount = parseInt(count.replace(/[^0-9]/g, ""), 10);
                   const formBedroomsNum = parseInt(String(form.bedrooms || "0").replace(/[^0-9]/g, ""), 10);
                   const active = 
                     form.bedrooms === count ||
-                    (count === "5+" ? formBedroomsNum >= 5 : formBedroomsNum === numCount && form.bedrooms !== "");
+                    (count === "10+" ? (form.bedrooms === "10+" || formBedroomsNum > 10) : formBedroomsNum === numCount && form.bedrooms !== "");
                   return (
                     <button
                       key={count}
                       type="button"
-                      onClick={() => update({ bedrooms: count === "5+" ? "5" : count })}
+                      onClick={() => update({ bedrooms: count })}
                       className={`w-10 h-10 rounded-full border flex items-center justify-center text-xs font-semibold select-none cursor-pointer active:scale-95 transition-all ${
                         active
                           ? "bg-[#59AD63]/10 border-[#59AD63] text-[#59AD63]"
@@ -198,17 +198,17 @@ export default function MoreInfoStep3() {
             <div className="flex flex-col gap-2">
               <span className="text-[11.5px] font-bold text-[#091F40]/80">No. of Bathrooms</span>
               <div className="flex flex-wrap gap-2.5">
-                {["1", "2", "3", "4", "4+"].map((count) => {
+                {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "10+"].map((count) => {
                   const numCount = parseInt(count.replace(/[^0-9]/g, ""), 10);
                   const formBathroomsNum = parseInt(String(form.bathrooms || "0").replace(/[^0-9]/g, ""), 10);
                   const active = 
                     form.bathrooms === count ||
-                    (count === "4+" ? formBathroomsNum >= 4 : formBathroomsNum === numCount && form.bathrooms !== "");
+                    (count === "10+" ? (form.bathrooms === "10+" || formBathroomsNum > 10) : formBathroomsNum === numCount && form.bathrooms !== "");
                   return (
                     <button
                       key={count}
                       type="button"
-                      onClick={() => update({ bathrooms: count === "4+" ? "4" : count })}
+                      onClick={() => update({ bathrooms: count })}
                       className={`w-10 h-10 rounded-full border flex items-center justify-center text-xs font-semibold select-none cursor-pointer active:scale-95 transition-all ${
                         active
                           ? "bg-[#59AD63]/10 border-[#59AD63] text-[#59AD63]"
