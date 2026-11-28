@@ -179,6 +179,12 @@ export default function ReviewStep4() {
       let responseStatus = null;
       let createdId: number | null = null;
       if (isEditing && editingId) {
+        if (form.deletedMediaUrls && form.deletedMediaUrls.length > 0) {
+          fd.append("deletedMediaUrls", JSON.stringify(form.deletedMediaUrls));
+        }
+        if (form.existingImages && form.existingImages.length > 0) {
+          fd.append("keptMediaUrls", JSON.stringify(form.existingImages));
+        }
         await api.updateProperty(editingId, fd);
         createdId = editingId;
       } else {
@@ -260,7 +266,19 @@ export default function ReviewStep4() {
               />
               <div className="absolute bottom-3 right-3 bg-black/60 px-2.5 py-1 rounded-full text-white text-[10px] font-bold flex items-center gap-1 select-none">
                 <Camera size={12} />
-                <span>1 of {form.images.length}</span>
+                <span>1 of {form.images.length + (form.existingImages?.length || 0)}</span>
+              </div>
+            </>
+          ) : form.existingImages && form.existingImages.length > 0 ? (
+            <>
+              <img
+                src={mediaUrl(form.existingImages[0])}
+                alt="Property Hero Preview"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute bottom-3 right-3 bg-black/60 px-2.5 py-1 rounded-full text-white text-[10px] font-bold flex items-center gap-1 select-none">
+                <Camera size={12} />
+                <span>1 of {form.existingImages.length}</span>
               </div>
             </>
           ) : (

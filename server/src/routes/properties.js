@@ -1108,6 +1108,30 @@ router.put("/:id", requireAuth, upload.any(), optimizeImages, async (req, res) =
 
     await conn.query(updateQuery, updateParams);
 
+    // Handle deleted media URLs
+    let deletedUrls = [];
+    if (req.body.deletedMediaUrls || req.body.deleted_media_urls) {
+      const raw = req.body.deletedMediaUrls || req.body.deleted_media_urls;
+      try {
+        deletedUrls = typeof raw === "string" ? JSON.parse(raw) : raw;
+      } catch (e) {
+        deletedUrls = Array.isArray(raw) ? raw : [raw];
+      }
+    }
+    if (Array.isArray(deletedUrls)) {
+      deletedUrls = deletedUrls.filter((u) => typeof u === "string" && u.trim().length > 0);
+    }
+    if (Array.isArray(deletedUrls) && deletedUrls.length > 0) {
+      const [mediaToDelete] = await conn.query(
+        "SELECT id, url FROM property_media WHERE url IN (?) AND property_id = ?",
+        [deletedUrls, req.params.id]
+      );
+      for (const m of mediaToDelete) {
+        if (m.url) await deleteUploadedFile(m.url);
+      }
+      await conn.query("DELETE FROM property_media WHERE url IN (?) AND property_id = ?", [deletedUrls, req.params.id]);
+    }
+
     // If new media files are uploaded, insert them (appending to existing ones)
     if (mediaFiles.length > 0) {
       // Find current max sort_order

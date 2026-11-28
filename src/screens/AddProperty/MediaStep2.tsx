@@ -4,11 +4,11 @@ import { Menu, Plus, UploadCloud, X, Check, Camera, Crop, ChevronLeft } from "lu
 import { useAddProperty } from "@/lib/AddPropertyContext";
 import BottomNav from "@/components/BottomNav";
 import StepProgress from "@/components/StepProgress";
-import { api } from "@/lib/api";
+import { api, mediaUrl } from "@/lib/api";
 
 export default function MediaStep2() {
   const navigate = useNavigate();
-  const { form, update } = useAddProperty();
+  const { form, update, editingId } = useAddProperty();
   
   const photoInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -25,6 +25,20 @@ export default function MediaStep2() {
       })
       .catch((err) => console.error("Error loading admin contact number:", err));
   }, []);
+
+  // Fetch user uploaded images/videos when editing a property
+  useEffect(() => {
+    if (editingId && (!form.existingImages || form.existingImages.length === 0)) {
+      api.fetchProperty(editingId).then((full) => {
+        if (full && Array.isArray(full.images) && full.images.length > 0) {
+          update({
+            existingImages: full.images,
+            ...(!form.existingVideo && full.videos && full.videos.length > 0 ? { existingVideo: full.videos[0] } : {})
+          });
+        }
+      }).catch((err) => console.error("Error loading property media for editing:", err));
+    }
+  }, [editingId, form.existingImages, form.existingVideo, update]);
 
   // Cropper states
   const [selectedImageForCrop, setSelectedImageForCrop] = useState<File | null>(null);
@@ -134,6 +148,16 @@ export default function MediaStep2() {
     update({ images: form.images.filter((_, i) => i !== index) });
   }
 
+  function removeExistingPhoto(index: number) {
+    const urlToRemove = form.existingImages?.[index];
+    if (urlToRemove) {
+      update((prev) => ({
+        existingImages: (prev.existingImages || []).filter((_, i) => i !== index),
+        deletedMediaUrls: [...(prev.deletedMediaUrls || []), urlToRemove],
+      }));
+    }
+  }
+
   function handleVideoSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (file) {
@@ -150,7 +174,18 @@ export default function MediaStep2() {
     update({ video: null });
   }
 
-  const canContinue = form.images.length > 0;
+  function removeExistingVideo() {
+    if (form.existingVideo) {
+      const vidToRemove = form.existingVideo;
+      update((prev) => ({
+        existingVideo: null,
+        deletedMediaUrls: [...(prev.deletedMediaUrls || []), vidToRemove],
+      }));
+    }
+  }
+
+  const totalImagesCount = (form.existingImages?.length || 0) + form.images.length;
+  const canContinue = totalImagesCount > 0;
 
   return (
     <div className="min-h-screen flex flex-col bg-white pb-24 text-left font-display select-none overflow-x-hidden relative">
@@ -210,11 +245,13 @@ export default function MediaStep2() {
             <label className="text-sm font-bold text-[#091F40]">
               Property Photos
             </label>
-            {attemptedNext && form.images.length === 0 && (
+            {attemptedNext && totalImagesCount === 0 && (
               <span className="text-[11px] text-rose-500 font-bold">Required</span>
             )}
           </div>
-          <p className="text-[11px] text-slate/50 leading-none px-0.5 -mt-1">Upload up to 12 property photos.</p>
+          <p className="text-[11px] text-slate/50 leading-none px-0.5 -mt-1">
+            {editingId ? "Manage your uploaded photos or add new ones (up to 12)." : "Upload up to 12 property photos."}
+          </p>
 
           <input
             ref={photoInputRef}
@@ -235,39 +272,70 @@ export default function MediaStep2() {
           />
 
           <div className="grid grid-cols-4 gap-2.5 mt-1">
-            {form.images.map((file, i) => (
+            {/* Existing uploaded photos */}
+            {form.existingImages?.map((url, i) => (
               <div
-                key={i}
-                className="relative aspect-square rounded-[8px] bg-slate-100 border border-charcoal/8 overflow-hidden shadow-sm transition-all"
+                key={`existing-${i}`}
+                className="relative aspect-square rounded-[8px] bg-slate-100 border border-charcoal/8 overflow-hidden shadow-sm transition-all group"
               >
                 <img
-                  src={URL.createObjectURL(file)}
-                  alt={`Property photo ${i + 1}`}
+                  src={mediaUrl(url)}
+                  alt={`Uploaded photo ${i + 1}`}
                   className="w-full h-full object-cover"
                 />
                 <button
+                  type="button"
+                  onClick={() => removeExistingPhoto(i)}
+                  className="absolute top-1 right-1 bg-black/60 hover:bg-black/80 rounded-full p-0.5 transition-colors cursor-pointer"
+                  aria-label="Remove photo"
+                  title="Remove uploaded photo"
+                >
+                  <X size={10} className="text-white" />
+                </button>
+                <span className="absolute bottom-1 left-1 bg-black/60 text-[8px] text-white font-bold px-1 py-0.5 rounded leading-none">
+                  Uploaded
+                </span>
+              </div>
+            ))}
+
+            {/* Newly added photos */}
+            {form.images.map((file, i) => (
+              <div
+                key={`new-${i}`}
+                className="relative aspect-square rounded-[8px] bg-slate-100 border border-[#59AD63]/30 overflow-hidden shadow-sm transition-all"
+              >
+                <img
+                  src={URL.createObjectURL(file)}
+                  alt={`New property photo ${i + 1}`}
+                  className="w-full h-full object-cover"
+                />
+                <button
+                  type="button"
                   onClick={() => removePhoto(i)}
                   className="absolute top-1 right-1 bg-black/60 hover:bg-black/80 rounded-full p-0.5 transition-colors cursor-pointer"
                   aria-label="Remove photo"
                 >
                   <X size={10} className="text-white" />
                 </button>
+                <span className="absolute bottom-1 left-1 bg-[#59AD63] text-[8px] text-white font-bold px-1 py-0.5 rounded leading-none">
+                  New
+                </span>
               </div>
             ))}
             
-            {form.images.length < 12 && (
+            {totalImagesCount < 12 && (
               <button
                 type="button"
                 onClick={() => setShowSourceSelector(true)}
                 className={`aspect-square rounded-[8px] border border-dashed flex flex-col items-center justify-center gap-1 transition-all shadow-sm cursor-pointer ${
-                  attemptedNext && form.images.length === 0
+                  attemptedNext && totalImagesCount === 0
                     ? "border-rose-500 text-rose-500 bg-rose-50/5 shadow-rose-100"
                     : "border-[#59AD63]/30 text-slate hover:border-[#59AD63] hover:text-[#59AD63] bg-white"
                 }`}
               >
-                <Plus size={16} className={attemptedNext && form.images.length === 0 ? "text-rose-500" : "text-slate/40"} />
+                <Plus size={16} className={attemptedNext && totalImagesCount === 0 ? "text-rose-500" : "text-slate/40"} />
                 <span className="text-[9px] font-bold uppercase tracking-wider">
-                  {form.images.length === 0 ? "Add" : "More"}
+                  {totalImagesCount === 0 ? "Add" : "More"}
                 </span>
               </button>
             )}
@@ -303,6 +371,26 @@ export default function MediaStep2() {
                 onClick={removeVideo}
                 className="text-slate hover:text-rose-500 transition-colors p-1 cursor-pointer"
                 aria-label="Remove video"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          ) : form.existingVideo ? (
+            <div className="flex items-center justify-between bg-emerald-50 rounded-[8px] border border-emerald-100 px-4 py-3 shadow-sm mt-1">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
+                <div className="bg-emerald-100 rounded-full p-0.5">
+                  <Check size={12} className="text-[#25D366]" />
+                </div>
+                <span className="text-xs font-semibold text-emerald-800 truncate">
+                  Uploaded Video: {form.existingVideo.split("/").pop()}
+                </span>
+              </div>
+              <button 
+                type="button" 
+                onClick={removeExistingVideo}
+                className="text-slate hover:text-rose-500 transition-colors p-1 cursor-pointer"
+                aria-label="Remove existing video"
+                title="Remove uploaded video"
               >
                 <X size={14} />
               </button>

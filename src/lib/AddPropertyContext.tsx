@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from "react";
 import { ListingRole } from "./types";
 import { useAuth } from "./AuthContext";
+import { api } from "./api";
 
 export interface NewPropertyForm {
   role: ListingRole | null;
@@ -14,7 +15,10 @@ export interface NewPropertyForm {
   state: string;
   district: string;
   images: File[];
+  existingImages: string[];
+  deletedMediaUrls: string[];
   video: File | null;
+  existingVideo: string | null;
   youtubeUrl: string;
   bedrooms: string;
   bathrooms: string;
@@ -67,7 +71,10 @@ const initialForm: NewPropertyForm = {
   state: "Kerala",
   district: "",
   images: [],
+  existingImages: [],
+  deletedMediaUrls: [],
   video: null,
+  existingVideo: null,
   youtubeUrl: "",
   bedrooms: "",
   bathrooms: "",
@@ -146,10 +153,32 @@ export function AddPropertyProvider({ children }: { children: ReactNode }) {
     setForm(initialForm);
     setEditingId(null);
     setLastSubmittedStatus(null);
+    if (typeof window !== "undefined") {
+      try {
+        sessionStorage.removeItem("aira_editing_property_id");
+      } catch {}
+    }
   }
 
   function startEditing(property: any) {
     setEditingId(property.id);
+    if (typeof window !== "undefined") {
+      try {
+        sessionStorage.setItem("aira_editing_property_id", String(property.id));
+      } catch {}
+    }
+
+    const existingImgs = Array.isArray(property.images)
+      ? property.images
+      : (Array.isArray(property.media)
+          ? property.media.filter((m: any) => m.media_type === "image" || !m.media_type).map((m: any) => m.url || m)
+          : []);
+    const existingVid = (Array.isArray(property.videos) && property.videos.length > 0)
+      ? property.videos[0]
+      : (Array.isArray(property.media)
+          ? (property.media.find((m: any) => m.media_type === "video")?.url || null)
+          : (property.videoUrl || null));
+
     setForm({
       role: property.listingRole || null,
       propertyType: property.propertyType || "",
@@ -173,7 +202,10 @@ export function AddPropertyProvider({ children }: { children: ReactNode }) {
       state: property.state || "Kerala",
       district: property.district || "",
       images: [], // New images to upload
+      existingImages: existingImgs,
+      deletedMediaUrls: [],
       video: null,
+      existingVideo: existingVid,
       youtubeUrl: property.youtubeUrl || "",
       bedrooms: String(property.bedrooms || "0"),
       bathrooms: String(property.bathrooms || "0"),
@@ -194,6 +226,19 @@ export function AddPropertyProvider({ children }: { children: ReactNode }) {
       waterSource: property.waterSource || "Well",
       electricity: property.electricity || "Available",
     });
+
+    if (existingImgs.length === 0 && property.id) {
+      api.fetchProperty(property.id).then((full) => {
+        if (full) {
+          const fetchedImgs = Array.isArray(full.images) ? full.images : [];
+          const fetchedVid = (Array.isArray(full.videos) && full.videos.length > 0) ? full.videos[0] : null;
+          update({
+            existingImages: fetchedImgs,
+            ...(fetchedVid ? { existingVideo: fetchedVid } : {})
+          });
+        }
+      }).catch(console.error);
+    }
   }
 
   return (
