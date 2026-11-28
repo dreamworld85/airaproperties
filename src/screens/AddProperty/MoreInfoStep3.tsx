@@ -71,7 +71,13 @@ export default function MoreInfoStep3() {
     );
   };
 
-  const isLand = form.propertyType === "Plot / Land" || form.propertyType === "Land";
+  const isLand = Boolean(
+    form.propertyType &&
+    (form.propertyType === "Plot / Land" ||
+     form.propertyType === "Land" ||
+     form.propertyType.toLowerCase().includes("plot") ||
+     form.propertyType.toLowerCase().includes("land"))
+  );
   const isRentOrPG = form.purpose === "For Rent" || form.purpose === "Paying Guest";
 
   useEffect(() => {

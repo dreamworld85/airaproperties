@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { Heart, Share2, Flag, Phone, MessageCircle, ChevronLeft, ChevronRight, MapPin, X, Star, Maximize, BedDouble, Bath, Compass, Eye, Download, Play, Shield, Award, Calendar, Check, Building, Users, CheckCircle2, Tag, Image as ImageIcon, Coins, Zap, Copy } from "lucide-react";
 import { api, ApiPropertyDetail, mediaUrl, formatArea, getLandAreaDetails, parseYouTubeVideo } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
@@ -339,6 +339,8 @@ function getYoutubeEmbedUrl(url: string | null | undefined): string | null {
 export default function PublicPropertyDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isJustUpdated = new URLSearchParams(location.search).get("updated") === "true";
   const { token, user, login } = useAuth();
   const [property, setProperty] = useState<ApiPropertyDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -600,12 +602,22 @@ View Details: ${window.location.origin}/property/${property.id}`;
 
   if (isDesktop && property) {
     return (
-      <DesktopPropertyDetailsView 
-        property={property} 
-        onToggleSave={handleToggleSave}
-        saving={saving}
-        onPropertyUpdate={(updated) => setProperty(updated)}
-      />
+      <div className="w-full min-h-screen bg-[#FAF8F3]">
+        {isJustUpdated && (
+          <div className="max-w-6xl mx-auto pt-4 px-4">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm animate-fade-in">
+              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+              <span>Property listing updated and published successfully!</span>
+            </div>
+          </div>
+        )}
+        <DesktopPropertyDetailsView 
+          property={property} 
+          onToggleSave={handleToggleSave}
+          saving={saving}
+          onPropertyUpdate={(updated) => setProperty(updated)}
+        />
+      </div>
     );
   }
 
@@ -668,6 +680,12 @@ View Details: ${window.location.origin}/property/${property.id}`;
   return (
     <div className="w-full min-h-screen bg-[#FAF8F3] py-4">
       <div className="app-container w-full max-w-[420px] mx-auto bg-cream min-h-screen relative shadow-md overflow-x-hidden pb-28 text-left">
+        {isJustUpdated && (
+          <div className="mx-4 mt-3 mb-1 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm animate-fade-in">
+            <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+            <span>Property listing updated and published successfully!</span>
+          </div>
+        )}
         {/* Top Banner Carousel */}
         <div className="relative px-4 pt-4">
           <div className="relative aspect-[4/3] rounded-3xl overflow-hidden border border-charcoal/8 bg-slate-100 shadow-md">

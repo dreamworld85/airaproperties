@@ -346,6 +346,7 @@ export const api = {
       const query = new URLSearchParams(params).toString();
       const res = await fetch(`${API_URL}/api/properties${query ? `?${query}` : ""}`, {
         headers: authHeaders(),
+        cache: "no-store",
       });
       return handle<ApiProperty[]>(res);
     }
@@ -355,10 +356,10 @@ export const api = {
     const soldQuery = new URLSearchParams({ ...params, status: "Sold" }).toString();
 
     const [activeProps, soldProps] = await Promise.all([
-      fetch(`${API_URL}/api/properties?${activeQuery}`, { headers: authHeaders() })
+      fetch(`${API_URL}/api/properties?${activeQuery}`, { headers: authHeaders(), cache: "no-store" })
         .then((res) => handle<ApiProperty[]>(res))
         .catch(() => [] as ApiProperty[]),
-      fetch(`${API_URL}/api/properties?${soldQuery}`, { headers: authHeaders() })
+      fetch(`${API_URL}/api/properties?${soldQuery}`, { headers: authHeaders(), cache: "no-store" })
         .then((res) => handle<ApiProperty[]>(res))
         .catch(() => [] as ApiProperty[]),
     ]);
@@ -423,7 +424,7 @@ export const api = {
   async fetchProperty(id: number | string) {
     // Admins viewing from /admin get their token added by authHeaders(); everyone else sees
     // only what the public endpoint allows (Active and Sold listings, or their own).
-    const res = await fetch(`${API_URL}/api/properties/${id}`, { headers: authHeaders() });
+    const res = await fetch(`${API_URL}/api/properties/${id}`, { headers: authHeaders(), cache: "no-store" });
     return handle<ApiPropertyDetail>(res);
   },
 

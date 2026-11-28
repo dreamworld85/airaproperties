@@ -87,6 +87,7 @@ async function fetchMediaByPropertyIds(ids) {
 // Performs JOIN with users table to fetch live user role dynamically.
 router.get("/", optionalAuth, async (req, res) => {
   try {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     const { state, district, propertyType, purpose, status, ownerId, search } = req.query;
     const clauses = [];
     const params = [];
@@ -361,6 +362,7 @@ router.get("/mine", requireAuth, async (req, res) => {
 // GET /api/properties/:id
 router.get("/:id", optionalAuth, async (req, res) => {
   try {
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     const [rows] = await pool.query(
       `SELECT p.*, u.name AS owner_name, u.phone AS owner_phone, u.avatar_url AS owner_avatar_url, u.role AS user_role,
               u.agency_address, u.agency_district
@@ -934,7 +936,8 @@ router.patch("/:id/status", requireAuth, async (req, res) => {
     const accessCheck = await checkUserAccess(req.userId);
 
     // If activating property from an inactive/draft/sold state:
-    if (status === "Active" && currentStatus !== "Active") {
+    // Properties in 'Pending' already had their listing slot consumed upon creation, so do not charge another slot!
+    if (status === "Active" && currentStatus !== "Active" && currentStatus !== "Pending") {
       if (!accessCheck.isFreeGranted && accessCheck.listingSlotsLeft <= 0) {
         return res.status(403).json({
           error: "No active listing slots available. Please purchase a Listing Slot pack to activate this property.",
@@ -976,7 +979,7 @@ router.patch("/:id/status", requireAuth, async (req, res) => {
     }
 
     await pool.query(
-      "UPDATE properties SET status = ? WHERE id = ?",
+      "UPDATE properties SET status = ?, updated_at = NOW() WHERE id = ?",
       [status, req.params.id]
     );
 
@@ -1048,7 +1051,7 @@ router.put("/:id", requireAuth, upload.any(), optimizeImages, async (req, res) =
 
     await conn.beginTransaction();
 
-    const [rows] = await conn.query("SELECT owner_id, agency_logo_url FROM properties WHERE id = ?", [req.params.id]);
+    const [rows] = await conn.query("SELECT owner_id, status, agency_logo_url FROM properties WHERE id = ?", [req.params.id]);
     if (rows.length === 0) {
       await conn.rollback();
       return res.status(404).json({ error: "Property not found" });
@@ -1071,15 +1074,18 @@ router.put("/:id", requireAuth, upload.any(), optimizeImages, async (req, res) =
     const hasAreaUnit = existingColNames.includes("area_unit");
     const hasLandArea = existingColNames.includes("land_area");
     const hasBuildingArea = existingColNames.includes("building_area");
-    const areaUnitVal = req.body.areaUnit;
-    const landAreaVal = req.body.landArea || req.body.land_area;
-    const buildingAreaVal = req.body.buildingArea || req.body.building_area;
+    const areaUnitVal = req.body.areaUnit || (propertyType === "Land" || propertyType === "Plot / Land" ? "Cents" : "sq.ft.");
+    const landAreaVal = req.body.landArea !== undefined ? req.body.landArea : req.body.land_area;
+    const buildingAreaVal = req.body.buildingArea !== undefined ? req.body.buildingArea : req.body.building_area;
+
+    // Status: if explicitly provided (e.g. "Active"), use it; if property was Pending or Draft, promote it to Active on update
+    const statusVal = req.body.status || (rows[0].status === "Pending" || rows[0].status === "Draft" ? "Active" : rows[0].status);
 
     let updateQuery = `UPDATE properties SET
         title = ?, property_type = ?, purpose = ?, price = ?, area_sqft = ?, address = ?, state = ?, district = ?,
         bedrooms = ?, bathrooms = ?, furnishing = ?, facing = ?, property_age = ?, description = ?, listing_role = ?,
         contact_number = ?, whatsapp_number = ?, owner_name = ?, broker_name = ?, agency_name = ?, agency_logo_url = ?, youtube_url = ?, is_broker_personal_property = ?, is_price_negotiable = ?,
-        latitude = ?, longitude = ?${hasAreaUnit && areaUnitVal ? ", area_unit = ?" : ""}${hasLandArea && landAreaVal !== undefined ? ", land_area = ?" : ""}${hasBuildingArea && buildingAreaVal !== undefined ? ", building_area = ?" : ""}
+        latitude = ?, longitude = ?, status = ?, updated_at = NOW()${hasAreaUnit ? ", area_unit = ?" : ""}${hasLandArea ? ", land_area = ?" : ""}${hasBuildingArea ? ", building_area = ?" : ""}
        WHERE id = ?`;
 
     const updateParams = [
@@ -1094,19 +1100,59 @@ router.put("/:id", requireAuth, upload.any(), optimizeImages, async (req, res) =
       finalIsPriceNegotiable,
       latitude ? Number(latitude) : null,
       longitude ? Number(longitude) : null,
+      statusVal,
     ];
-    if (hasAreaUnit && areaUnitVal) {
+    if (hasAreaUnit) {
       updateParams.push(areaUnitVal);
     }
-    if (hasLandArea && landAreaVal !== undefined) {
-      updateParams.push(landAreaVal || null);
+    if (hasLandArea) {
+      updateParams.push(landAreaVal ? landAreaVal : null);
     }
-    if (hasBuildingArea && buildingAreaVal !== undefined) {
-      updateParams.push(buildingAreaVal || null);
+    if (hasBuildingArea) {
+      updateParams.push(buildingAreaVal ? buildingAreaVal : null);
     }
     updateParams.push(req.params.id);
 
     await conn.query(updateQuery, updateParams);
+
+    // Normalize URLs so both full host URLs (https://api.../uploads/x.jpg) and relative (/uploads/x.jpg) match DB
+    function normalizeUploadPath(raw) {
+      if (!raw || typeof raw !== "string") return "";
+      let p = raw.trim();
+      try {
+        if (p.startsWith("http://") || p.startsWith("https://")) {
+          p = new URL(p).pathname;
+        }
+      } catch (e) {
+        p = p.replace(/^https?:\/\/[^\/]+/, "");
+      }
+      if (!p.startsWith("/")) p = "/" + p;
+      return p;
+    }
+
+    // Handle keptMediaUrls: if provided by frontend, remove any existing media not in this list
+    let keptUrls = [];
+    if (req.body.keptMediaUrls || req.body.kept_media_urls) {
+      const rawKept = req.body.keptMediaUrls || req.body.kept_media_urls;
+      try {
+        keptUrls = typeof rawKept === "string" ? JSON.parse(rawKept) : rawKept;
+      } catch (e) {
+        keptUrls = Array.isArray(rawKept) ? rawKept : [rawKept];
+      }
+    }
+    if (Array.isArray(keptUrls) && keptUrls.length > 0) {
+      const cleanKept = keptUrls.map(normalizeUploadPath).filter(Boolean);
+      const keptSet = new Set([...cleanKept, ...cleanKept.map(u => u.replace(/^\//, ""))]);
+      
+      const [existingMedia] = await conn.query("SELECT id, url FROM property_media WHERE property_id = ?", [req.params.id]);
+      for (const m of existingMedia) {
+        const norm = normalizeUploadPath(m.url);
+        if (!keptSet.has(norm) && !keptSet.has(m.url)) {
+          if (m.url) await deleteUploadedFile(m.url);
+          await conn.query("DELETE FROM property_media WHERE id = ?", [m.id]);
+        }
+      }
+    }
 
     // Handle deleted media URLs
     let deletedUrls = [];
@@ -1122,14 +1168,19 @@ router.put("/:id", requireAuth, upload.any(), optimizeImages, async (req, res) =
       deletedUrls = deletedUrls.filter((u) => typeof u === "string" && u.trim().length > 0);
     }
     if (Array.isArray(deletedUrls) && deletedUrls.length > 0) {
+      const cleanDeleted = deletedUrls.map(normalizeUploadPath).filter(Boolean);
+      const allDeletedVariants = [...cleanDeleted, ...cleanDeleted.map(u => u.replace(/^\//, ""))];
       const [mediaToDelete] = await conn.query(
-        "SELECT id, url FROM property_media WHERE url IN (?) AND property_id = ?",
-        [deletedUrls, req.params.id]
+        "SELECT id, url FROM property_media WHERE (url IN (?) OR REPLACE(url, '/uploads/', 'uploads/') IN (?)) AND property_id = ?",
+        [allDeletedVariants, allDeletedVariants, req.params.id]
       );
       for (const m of mediaToDelete) {
         if (m.url) await deleteUploadedFile(m.url);
       }
-      await conn.query("DELETE FROM property_media WHERE url IN (?) AND property_id = ?", [deletedUrls, req.params.id]);
+      await conn.query(
+        "DELETE FROM property_media WHERE (url IN (?) OR REPLACE(url, '/uploads/', 'uploads/') IN (?)) AND property_id = ?",
+        [allDeletedVariants, allDeletedVariants, req.params.id]
+      );
     }
 
     // If new media files are uploaded, insert them (appending to existing ones)
@@ -1151,7 +1202,7 @@ router.put("/:id", requireAuth, upload.any(), optimizeImages, async (req, res) =
     }
 
     await conn.commit();
-    res.json({ success: true, message: "Property updated successfully" });
+    res.json({ success: true, id: Number(req.params.id), status: statusVal, message: "Property updated successfully" });
   } catch (err) {
     await conn.rollback();
     console.error(err);

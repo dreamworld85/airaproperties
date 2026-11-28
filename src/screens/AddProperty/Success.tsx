@@ -26,7 +26,7 @@ export default function Success() {
     try {
       await api.updatePropertyStatus(propId, "Active");
       reset();
-      navigate(`/property/${propId}`);
+      navigate(`/property/${propId}?updated=true`);
     } catch (err: any) {
       if (err.requiresActivationChoice) {
         setErrorMsg("Standard activation failed: You need a Premium Subscription to publish this listing with your own number.");

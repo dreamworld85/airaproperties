@@ -29,7 +29,13 @@ export default function ReviewStep4() {
   const [error, setError] = useState<string | null>(null);
   const [showPaywall, setShowPaywall] = useState(false);
 
-  const isLand = form.propertyType === "Land" || form.propertyType === "Plot / Land";
+  const isLand = Boolean(
+    form.propertyType &&
+    (form.propertyType === "Land" ||
+     form.propertyType === "Plot / Land" ||
+     form.propertyType.toLowerCase().includes("plot") ||
+     form.propertyType.toLowerCase().includes("land"))
+  );
   const showBedrooms = !isLand && form.propertyCategory !== "Commercial" && form.propertyType !== "Office Space";
 
   const rows: [string, string][] = [
@@ -119,7 +125,11 @@ export default function ReviewStep4() {
       fd.append("areaSqft", String(sqftVal || 0));
       fd.append("areaUnit", chosenUnit);
       if (form.buildingArea) fd.append("buildingArea", form.buildingArea);
-      if (!isLand && form.landArea) fd.append("landArea", form.landArea);
+      if (!isLand && form.landArea) {
+        fd.append("landArea", form.landArea);
+      } else {
+        fd.append("landArea", "");
+      }
       fd.append("address", finalAddress);
       fd.append("state", form.state || "Kerala");
       
@@ -179,6 +189,7 @@ export default function ReviewStep4() {
       let responseStatus = null;
       let createdId: number | null = null;
       if (isEditing && editingId) {
+        fd.append("status", "Active");
         if (form.deletedMediaUrls && form.deletedMediaUrls.length > 0) {
           fd.append("deletedMediaUrls", JSON.stringify(form.deletedMediaUrls));
         }
@@ -186,7 +197,10 @@ export default function ReviewStep4() {
           fd.append("keptMediaUrls", JSON.stringify(form.existingImages));
         }
         await api.updateProperty(editingId, fd);
-        createdId = editingId;
+        await refreshUser();
+        reset();
+        navigate(`/property/${editingId}?updated=true`);
+        return;
       } else {
         const res = await api.createProperty(fd);
         responseStatus = res;
