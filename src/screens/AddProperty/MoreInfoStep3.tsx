@@ -258,26 +258,28 @@ export default function MoreInfoStep3() {
             </div>
           </div>
 
-          {/* Land Area Field (Accepts numbers and letters) */}
-          <div className="flex flex-col gap-1 mt-1">
-            <div className={`relative border rounded-[8px] px-4 pt-5 pb-2.5 bg-white flex items-center shadow-sm focus-within:border-[#59AD63] focus-within:ring-1 focus-within:ring-[#59AD63]/30 transition-all duration-150 ${
-              attemptedNext && !form.carpetArea && !form.buildingArea && !form.landArea && !form.areaSqft ? "border-rose-500 bg-rose-50/5" : "border-[#59AD63]/30"
-            }`}>
-              <span className="absolute top-1.5 left-4 text-[10px] font-semibold text-slate/60 select-none">
-                Land Area
+          {/* Land Area Field (Accepts numbers and letters) - Only shown for non-Land properties */}
+          {!isLand && (
+            <div className="flex flex-col gap-1 mt-1">
+              <div className={`relative border rounded-[8px] px-4 pt-5 pb-2.5 bg-white flex items-center shadow-sm focus-within:border-[#59AD63] focus-within:ring-1 focus-within:ring-[#59AD63]/30 transition-all duration-150 ${
+                attemptedNext && !form.carpetArea && !form.buildingArea && !form.landArea && !form.areaSqft ? "border-rose-500 bg-rose-50/5" : "border-[#59AD63]/30"
+              }`}>
+                <span className="absolute top-1.5 left-4 text-[10px] font-semibold text-slate/60 select-none">
+                  Land Area
+                </span>
+                <input
+                  type="text"
+                  placeholder="e.g. 10 Cents, 1.5 Acres, 25 Cent"
+                  value={form.landArea || ""}
+                  onChange={(e) => update({ landArea: e.target.value })}
+                  className="flex-1 text-[13.5px] font-bold text-charcoal placeholder:text-slate/30 outline-none bg-transparent"
+                />
+              </div>
+              <span className="text-[10px] font-medium text-slate/50 px-1">
+                Enter Land Area with unit (e.g. 10 Cents, 1.5 Acres)
               </span>
-              <input
-                type="text"
-                placeholder="e.g. 10 Cents, 1.5 Acres, 25 Cent"
-                value={form.landArea || ""}
-                onChange={(e) => update({ landArea: e.target.value })}
-                className="flex-1 text-[13.5px] font-bold text-charcoal placeholder:text-slate/30 outline-none bg-transparent"
-              />
             </div>
-            <span className="text-[10px] font-medium text-slate/50 px-1">
-              Enter Land Area with unit (e.g. 10 Cents, 1.5 Acres)
-            </span>
-          </div>
+          )}
 
         </div>
 

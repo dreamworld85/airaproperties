@@ -39,7 +39,7 @@ export default function ReviewStep4() {
     ...(form.buildingArea || form.carpetArea || form.areaSqft ? [
       [isLand ? "Land Area" : "Building Area", `${form.buildingArea || form.carpetArea || form.areaSqft} ${form.areaUnit || (isLand ? "Cents" : "sq.ft.")}`]
     ] as [string, string][] : []),
-    ...(form.landArea ? ([["Land Area", form.landArea]] as [string, string][]) : []),
+    ...(!isLand && form.landArea ? ([["Land Area", form.landArea]] as [string, string][]) : []),
     ["Location", [form.address || form.mapAddress, form.district, form.state || "Kerala"].filter(Boolean).join(", ")],
     ...(!isLand
       ? ([
@@ -119,7 +119,7 @@ export default function ReviewStep4() {
       fd.append("areaSqft", String(sqftVal || 0));
       fd.append("areaUnit", chosenUnit);
       if (form.buildingArea) fd.append("buildingArea", form.buildingArea);
-      if (form.landArea) fd.append("landArea", form.landArea);
+      if (!isLand && form.landArea) fd.append("landArea", form.landArea);
       fd.append("address", finalAddress);
       fd.append("state", form.state || "Kerala");
       
