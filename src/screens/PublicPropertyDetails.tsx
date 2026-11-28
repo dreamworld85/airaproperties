@@ -1004,6 +1004,22 @@ View Details: ${window.location.origin}/property/${property.id}`;
                 <span className="text-[8px] xs:text-[9px] font-medium text-slate/75 uppercase tracking-wider">Type</span>
               </div>
             </div>
+
+            {/* Quick Specs: Furnishing & Age (Mobile) */}
+            {(property.furnishing || property.propertyAge) && (
+              <div className="flex items-center gap-2 mt-2 px-1 text-[11px] font-semibold text-charcoal">
+                {property.furnishing && (
+                  <span className="px-2.5 py-1 bg-white rounded-full border border-charcoal/8 text-slate-700 shadow-2xs">
+                    Furnishing: <strong className="text-charcoal font-bold">{property.furnishing}</strong>
+                  </span>
+                )}
+                {property.propertyAge && (
+                  <span className="px-2.5 py-1 bg-white rounded-full border border-charcoal/8 text-slate-700 shadow-2xs">
+                    Age: <strong className="text-charcoal font-bold">{property.propertyAge}</strong>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
         {property.isMasked ? (

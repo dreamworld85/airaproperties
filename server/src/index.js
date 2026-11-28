@@ -892,6 +892,14 @@ async function checkDbMigration() {
       console.error("Error migrating properties status enum:", enumErr.message);
     }
 
+    // Ensure furnishing column is VARCHAR(100) so any furnishing value (Unfurnished, Semi-Furnished, Fully Furnished) works reliably
+    try {
+      await pool.query("ALTER TABLE properties MODIFY COLUMN furnishing VARCHAR(100) NULL DEFAULT NULL");
+      console.log("Properties furnishing column verified as VARCHAR(100)");
+    } catch (furnishErr) {
+      console.warn("Notice: properties furnishing alter:", furnishErr.message);
+    }
+
     // Run role migration: User -> user, Owner -> owner, etc.
     await pool.query("UPDATE users SET role = 'user' WHERE role = 'User' OR role = 'buyer' OR role = ''");
     await pool.query("UPDATE users SET role = 'owner' WHERE role = 'Owner'");

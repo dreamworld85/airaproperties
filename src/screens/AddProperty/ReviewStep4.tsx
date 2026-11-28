@@ -49,9 +49,9 @@ export default function ReviewStep4() {
     ["Location", [form.address || form.mapAddress, form.district, form.state || "Kerala"].filter(Boolean).join(", ")],
     ...(!isLand
       ? ([
-          ...(showBedrooms ? [["Bedrooms", form.bedrooms || "—"]] : []),
-          ["Bathrooms", form.bathrooms || "—"],
-          ["Furnishing", form.furnishing || "—"],
+          ...(showBedrooms ? [["Bedrooms", form.bedrooms ? `${form.bedrooms} Rooms` : "—"]] : []),
+          ["Bathrooms", form.bathrooms ? `${form.bathrooms} Rooms` : "—"],
+          ["Furnishing", form.furnishing || "Unfurnished"],
           ["Property Age", form.propertyAge || "—"],
         ] as [string, string][])
       : []),
@@ -146,10 +146,12 @@ export default function ReviewStep4() {
       }
       fd.append("district", districtVal);
 
-      fd.append("bedrooms", form.bedrooms || "0");
-      fd.append("bathrooms", form.bathrooms || "0");
-      if (form.furnishing) fd.append("furnishing", form.furnishing);
-      if (form.propertyAge) fd.append("propertyAge", form.propertyAge);
+      const cleanBeds = parseInt(String(form.bedrooms || "0").replace(/[^0-9]/g, ""), 10) || 0;
+      const cleanBaths = parseInt(String(form.bathrooms || "0").replace(/[^0-9]/g, ""), 10) || 0;
+      fd.append("bedrooms", String(cleanBeds));
+      fd.append("bathrooms", String(cleanBaths));
+      fd.append("furnishing", form.furnishing || "Unfurnished");
+      fd.append("propertyAge", form.propertyAge || "");
       if (form.description) fd.append("description", form.description);
       if (form.role) fd.append("listingRole", form.role);
       if (form.youtubeUrl) fd.append("youtubeUrl", form.youtubeUrl);

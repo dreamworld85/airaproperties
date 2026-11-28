@@ -325,11 +325,15 @@ export default function DetailsStep1() {
             <span className="text-sm font-bold text-[#091F40]">Furnishing</span>
             <div className="flex items-center gap-7 pt-0.5">
               {[
-                { label: "Full", value: "Full" },
-                { label: "Semi", value: "Semi" },
-                { label: "None", value: "None" },
+                { label: "Full", value: "Fully Furnished" },
+                { label: "Semi", value: "Semi-Furnished" },
+                { label: "None", value: "Unfurnished" },
               ].map((opt) => {
-                const checked = form.furnishing === opt.value;
+                const checked = 
+                  form.furnishing === opt.value ||
+                  (opt.value === "Fully Furnished" && (form.furnishing === "Full" || form.furnishing === "Fully Furnished")) ||
+                  (opt.value === "Semi-Furnished" && (form.furnishing === "Semi" || form.furnishing === "Semi-Furnished")) ||
+                  (opt.value === "Unfurnished" && (form.furnishing === "None" || form.furnishing === "Unfurnished"));
                 return (
                   <button
                     key={opt.value}

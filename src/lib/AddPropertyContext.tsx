@@ -207,9 +207,15 @@ export function AddPropertyProvider({ children }: { children: ReactNode }) {
       video: null,
       existingVideo: existingVid,
       youtubeUrl: property.youtubeUrl || "",
-      bedrooms: String(property.bedrooms || "0"),
-      bathrooms: String(property.bathrooms || "0"),
-      furnishing: property.furnishing || "",
+      bedrooms: String(property.bedrooms || "0").replace(/[^0-9]/g, "") || "0",
+      bathrooms: String(property.bathrooms || "0").replace(/[^0-9]/g, "") || "0",
+      furnishing: (() => {
+        const f = String(property.furnishing || "").toLowerCase().trim();
+        if (f === "full" || f === "fully furnished" || f === "furnished") return "Fully Furnished";
+        if (f === "semi" || f === "semi-furnished") return "Semi-Furnished";
+        if (f === "none" || f === "unfurnished") return "Unfurnished";
+        return property.furnishing || "Unfurnished";
+      })(),
       facing: property.facing || "",
       propertyAge: property.propertyAge || "",
       description: property.description || "",

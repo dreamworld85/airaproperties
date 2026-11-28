@@ -11,6 +11,22 @@ import path from "path";
 
 const router = Router();
 
+export function normalizeFurnishing(val) {
+  if (!val) return "Unfurnished";
+  const s = String(val).toLowerCase().trim();
+  if (s === "full" || s === "fully furnished" || s === "furnished") return "Fully Furnished";
+  if (s === "semi" || s === "semi-furnished") return "Semi-Furnished";
+  if (s === "none" || s === "unfurnished") return "Unfurnished";
+  return val;
+}
+
+export function parseRoomCount(val) {
+  if (val === null || val === undefined || val === "") return 0;
+  if (typeof val === "number") return Math.max(0, Math.round(val));
+  const digits = String(val).replace(/[^0-9]/g, "");
+  return digits ? parseInt(digits, 10) : 0;
+}
+
 function toPublicProperty(row, media = [], isSaved = false) {
   // Determine standard listing role from current live user_role if it exists, otherwise fall back to row.listing_role
   let liveRole = row.user_role || row.listing_role;
@@ -802,11 +818,15 @@ router.post("/", requireAuth, upload.any(), optimizeImages, async (req, res) => 
          contact_number, whatsapp_number, owner_name, broker_name, agency_name, agency_logo_url, youtube_url, status, is_broker_personal_property, is_price_negotiable, latitude, longitude${hasAreaUnit ? ", area_unit" : ""}${hasLandArea ? ", land_area" : ""}${hasBuildingArea ? ", building_area" : ""})
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${hasAreaUnit ? ", ?" : ""}${hasLandArea ? ", ?" : ""}${hasBuildingArea ? ", ?" : ""})`;
 
+    const cleanBedrooms = parseRoomCount(bedrooms);
+    const cleanBathrooms = parseRoomCount(bathrooms);
+    const cleanFurnishing = normalizeFurnishing(furnishing);
+
     const insertParams = [
       req.userId,
       title || `${propertyType} in ${district}`,
       propertyType, purpose, price, areaSqft, address, state || "Kerala", district,
-      bedrooms || 0, bathrooms || 0, furnishing || null, facing || null,
+      cleanBedrooms, cleanBathrooms, cleanFurnishing, facing || null,
       propertyAge || null, description || null, finalRole,
       contactNumber || null, whatsappNumber || null,
       ownerName || null, brokerName || null, agencyName || null, agencyLogoUrl,
@@ -1081,6 +1101,10 @@ router.put("/:id", requireAuth, upload.any(), optimizeImages, async (req, res) =
     // Status: if explicitly provided (e.g. "Active"), use it; if property was Pending or Draft, promote it to Active on update
     const statusVal = req.body.status || (rows[0].status === "Pending" || rows[0].status === "Draft" ? "Active" : rows[0].status);
 
+    const cleanBedrooms = parseRoomCount(bedrooms);
+    const cleanBathrooms = parseRoomCount(bathrooms);
+    const cleanFurnishing = normalizeFurnishing(furnishing);
+
     let updateQuery = `UPDATE properties SET
         title = ?, property_type = ?, purpose = ?, price = ?, area_sqft = ?, address = ?, state = ?, district = ?,
         bedrooms = ?, bathrooms = ?, furnishing = ?, facing = ?, property_age = ?, description = ?, listing_role = ?,
@@ -1091,7 +1115,7 @@ router.put("/:id", requireAuth, upload.any(), optimizeImages, async (req, res) =
     const updateParams = [
       title || `${propertyType} in ${district}`,
       propertyType, purpose, price, areaSqft, address, state || "Kerala", district,
-      bedrooms || 0, bathrooms || 0, furnishing || null, facing || null,
+      cleanBedrooms, cleanBathrooms, cleanFurnishing, facing || null,
       propertyAge || null, description || null, listingRole,
       contactNumber || null, whatsappNumber || null,
       ownerName || null, brokerName || null, agencyName || null, agencyLogoUrl,
