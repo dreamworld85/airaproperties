@@ -1259,37 +1259,49 @@ View Details: ${window.location.origin}/property/${property.id}`;
               </div>
             )}
 
-            {/* CTA action buttons matching requested design */}
-            <div className="flex gap-2 mt-1.5 w-full select-none">
-              <button
-                type="button"
-                onClick={() => {
-                  if (hasAccess && (property.whatsappNumber || property.ownerPhone)) {
-                    window.open(`https://wa.me/${(property.whatsappNumber || property.ownerPhone || "").replace(/\D/g, "")}?text=${waMessage}`, "_blank");
-                  } else {
-                    setShowContactModal(true);
-                  }
-                }}
-                className="w-[60%] py-3.5 px-3 bg-forest hover:bg-forest/90 text-white font-display font-extrabold text-xs flex items-center justify-center rounded-none shadow-sm transition-all active:scale-[0.98] cursor-pointer"
-              >
-                <span>Enquire Now</span>
-              </button>
+            {/* CTA action buttons matching requested design (media_1795983866670_d5fe9d87.png) */}
+            <div className="flex flex-col gap-2 mt-1.5 w-full select-none">
+              <div className="flex gap-2 w-full">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (hasAccess && (property.whatsappNumber || property.ownerPhone)) {
+                      window.open(`https://wa.me/${(property.whatsappNumber || property.ownerPhone || "").replace(/\D/g, "")}?text=${waMessage}`, "_blank");
+                    } else {
+                      setShowContactModal(true);
+                    }
+                  }}
+                  className="w-[60%] py-3.5 px-3 bg-forest hover:bg-forest/90 text-white font-display font-extrabold text-xs flex items-center justify-center rounded-none shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <span>Enquire Now</span>
+                </button>
 
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!token) {
+                      navigate("/login");
+                      return;
+                    }
+                    setShowPaywall(true);
+                  }}
+                  className="w-[40%] py-3.5 px-3 bg-forest hover:bg-forest/90 font-display font-bold text-xs flex items-center justify-center rounded-none shadow-sm transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                >
+                  <span className="text-[#FFD700]">User Token</span>
+                  <span className="text-white ml-1">
+                    ({user?.enquiryCreditsLeft !== undefined && user?.enquiryCreditsLeft !== null ? user.enquiryCreditsLeft : "--"})
+                  </span>
+                </button>
+              </div>
+
+              {/* Property Leads Button below Enquire Now */}
               <button
                 type="button"
-                onClick={() => {
-                  if (!token) {
-                    navigate("/login");
-                    return;
-                  }
-                  setShowPaywall(true);
-                }}
-                className="w-[40%] py-3.5 px-3 bg-forest hover:bg-forest/90 font-display font-bold text-xs flex items-center justify-center rounded-none shadow-sm transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                onClick={() => setShowAdminLeadsModal(true)}
+                className="w-full py-3.5 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-display font-extrabold text-xs flex items-center justify-center gap-2 rounded-none shadow-sm transition-all active:scale-[0.98] cursor-pointer"
               >
-                <span className="text-[#FFD700]">User Token</span>
-                <span className="text-white ml-1">
-                  ({user?.enquiryCreditsLeft !== undefined && user?.enquiryCreditsLeft !== null ? user.enquiryCreditsLeft : "--"})
-                </span>
+                <Link2 size={16} className="shrink-0" />
+                <span>Property Leads</span>
               </button>
             </div>
 
