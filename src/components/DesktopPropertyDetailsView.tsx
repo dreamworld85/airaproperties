@@ -913,45 +913,39 @@ export default function DesktopPropertyDetailsView({
                   )}
                 </div>
 
-                {/* Property Leads Button - Blue Full Width */}
-                <button
-                  type="button"
-                  onClick={() => setShowAdminLeadsModal(true)}
-                  className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
-                >
-                  <Link2 size={16} className="shrink-0" />
-                  <span>Property Leads</span>
-                </button>
-
                 {/* Case 1: Unlocked / Owner -> Show real Phone and WhatsApp */}
                 {hasAccess || isOwner ? (
-                  <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-3">
+                    {/* Property Leads Button */}
+                    <button
+                      type="button"
+                      onClick={() => setShowAdminLeadsModal(true)}
+                      className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <Link2 size={16} className="shrink-0" />
+                      <span>Property Leads</span>
+                    </button>
+
                     {/* Call & Copy Button */}
-                    <div className="flex items-center gap-2">
+                    <div className="relative w-full">
                       <button
                         type="button"
                         onClick={() => handleContactAction("Call")}
-                        className="py-2.5 px-6 bg-[#1B5E4F] hover:bg-[#14483d] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
+                        className="w-full py-3 px-4 bg-[#1B5E4F] hover:bg-[#14483d] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
                       >
                         <Phone size={15} />
                         <span>Call: {localProperty.contactNumber || localProperty.ownerPhone}</span>
                       </button>
 
                       {/* Copy Number Button with Tooltip */}
-                      <div className="relative group shrink-0">
-                        <button
-                          type="button"
-                          onClick={handleCopyNumber}
-                          title={copiedPhone ? "Copied!" : "Copy phone number"}
-                          className="w-[42px] h-[42px] bg-white hover:bg-gray-50 text-gray-700 border border-gray-200/90 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-2xs"
-                        >
-                          {copiedPhone ? <Check size={16} className="text-emerald-600 stroke-[2.5]" /> : <Copy size={16} />}
-                        </button>
-                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1 bg-gray-900 text-white text-[11px] font-medium rounded-lg shadow-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none z-30">
-                          {copiedPhone ? "Copied!" : "Copy number"}
-                          <span className="absolute top-full left-1/2 -translate-x-1/2 -mt-[1px] border-4 border-transparent border-t-gray-900" />
-                        </div>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={handleCopyNumber}
+                        title={copiedPhone ? "Copied!" : "Copy phone number"}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/20 hover:bg-black/30 text-white rounded-none flex items-center justify-center transition-all cursor-pointer"
+                      >
+                        {copiedPhone ? <Check size={14} className="text-emerald-300 stroke-[2.5]" /> : <Copy size={14} />}
+                      </button>
                     </div>
 
                     {/* WhatsApp Button */}
@@ -959,25 +953,35 @@ export default function DesktopPropertyDetailsView({
                       type="button"
                       onClick={() => handleContactAction("WhatsApp")}
                       title={`Chat with ${sellerRole}`}
-                      className="py-2.5 px-6 bg-[#25D366] hover:bg-[#20bd5a] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
+                      className="w-full py-3 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
                     >
                       <img src="/images/whatsapp.svg" alt="WhatsApp" className="w-[18px] h-[18px] object-contain shrink-0" />
                       <span>WhatsApp: {localProperty.whatsappNumber || localProperty.contactNumber || localProperty.ownerPhone}</span>
                     </button>
 
-                    <p className="text-[11px] text-gray-500 font-medium">
+                    <p className="text-[11px] text-gray-500 font-medium text-center">
                       Direct contact unlocked. You have permanent access to this seller.
                     </p>
                   </div>
                 ) : userTokens > 0 ? (
                   /* Case 2: User HAS Tokens -> Show Call (1 Token), WhatsApp (1 Token), Reveal Numbers */
-                  <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-3">
+                    {/* Property Leads Button */}
+                    <button
+                      type="button"
+                      onClick={() => setShowAdminLeadsModal(true)}
+                      className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <Link2 size={16} className="shrink-0" />
+                      <span>Property Leads</span>
+                    </button>
+
                     {/* Call (1 Token) */}
                     <button
                       type="button"
                       onClick={() => handleContactAction("Call")}
                       disabled={unlocking}
-                      className="py-2.5 px-6 bg-[#1B5E4F] hover:bg-[#14483d] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
+                      className="w-full py-3 px-4 bg-[#1B5E4F] hover:bg-[#14483d] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
                     >
                       <Phone size={15} />
                       <span>Call (1 Token)</span>
@@ -988,7 +992,7 @@ export default function DesktopPropertyDetailsView({
                       type="button"
                       onClick={() => handleContactAction("WhatsApp")}
                       disabled={unlocking}
-                      className="py-2.5 px-6 bg-[#25D366] hover:bg-[#20bd5a] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
+                      className="w-full py-3 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
                     >
                       <img src="/images/whatsapp.svg" alt="WhatsApp" className="w-[18px] h-[18px] object-contain shrink-0" />
                       <span>WhatsApp (1 Token)</span>
@@ -999,23 +1003,33 @@ export default function DesktopPropertyDetailsView({
                       type="button"
                       onClick={() => handleContactAction("Unlock")}
                       disabled={unlocking}
-                      className="w-full py-2.5 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                      className="w-full py-3 px-4 bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-bold text-xs sm:text-sm rounded-none shadow-2xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
                     >
                       <Zap size={14} className="text-amber-500" />
                       <span>{unlocking ? "Unlocking Details..." : "Reveal Numbers Without Calling (1 Token)"}</span>
                     </button>
 
-                    <p className="text-[11px] text-gray-500 font-medium">
+                    <p className="text-[11px] text-gray-500 font-medium text-center">
                       Uses 1 of your {userTokens} tokens. Once unlocked, access is permanent.
                     </p>
                   </div>
                 ) : (
                   /* Case 3: 0 Tokens -> Show locked options that trigger paywall */
-                  <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-3">
+                    {/* Property Leads Button */}
+                    <button
+                      type="button"
+                      onClick={() => setShowAdminLeadsModal(true)}
+                      className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <Link2 size={16} className="shrink-0" />
+                      <span>Property Leads</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => setShowPaywall(true)}
-                      className="py-2.5 px-6 bg-[#1B5E4F] hover:bg-[#14483d] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
+                      className="w-full py-3 px-4 bg-[#1B5E4F] hover:bg-[#14483d] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
                     >
                       <Phone size={15} />
                       <span>Call (1 Token)</span>
@@ -1024,7 +1038,7 @@ export default function DesktopPropertyDetailsView({
                     <button
                       type="button"
                       onClick={() => setShowPaywall(true)}
-                      className="py-2.5 px-6 bg-[#25D366] hover:bg-[#20bd5a] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
+                      className="w-full py-3 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
                     >
                       <img src="/images/whatsapp.svg" alt="WhatsApp" className="w-[18px] h-[18px] object-contain shrink-0" />
                       <span>WhatsApp (1 Token)</span>
@@ -1033,13 +1047,13 @@ export default function DesktopPropertyDetailsView({
                     <button
                       type="button"
                       onClick={() => setShowPaywall(true)}
-                      className="w-full py-2.5 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                      className="w-full py-3 px-4 bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-bold text-xs sm:text-sm rounded-none shadow-2xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
                     >
                       <Zap size={14} className="text-amber-500" />
                       <span>Reveal Numbers Without Calling (1 Token)</span>
                     </button>
 
-                    <p className="text-[11px] text-gray-500 font-medium">
+                    <p className="text-[11px] text-gray-500 font-medium text-center">
                       You have 0 enquiry tokens remaining. Top up tokens to view seller contact numbers.
                     </p>
                   </div>
