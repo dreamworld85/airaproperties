@@ -1546,6 +1546,14 @@ router.post("/:id/click-inquiry", requireAuth, async (req, res) => {
       [req.userId, propertyId]
     );
 
+    if (req.body && req.body.interaction_type) {
+      const iType = (req.body.interaction_type || "Call").toLowerCase() === "whatsapp" ? "WhatsApp" : "Call";
+      await pool.query(
+        "INSERT INTO property_leads (property_id, user_id, interaction_type) VALUES (?, ?, ?)",
+        [propertyId, req.userId, iType]
+      ).catch((err) => console.error("Error logging lead in click-inquiry:", err));
+    }
+
     const contacts = await getSellerContacts();
 
     res.json({
@@ -1561,6 +1569,25 @@ router.post("/:id/click-inquiry", requireAuth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to unlock contact" });
+  }
+});
+
+// POST /api/properties/:id/lead-interaction
+router.post("/:id/lead-interaction", optionalAuth, async (req, res) => {
+  try {
+    const propertyId = Number(req.params.id);
+    const interactionType = ((req.body && (req.body.interaction_type || req.body.type)) || "Call").toLowerCase() === "whatsapp" ? "WhatsApp" : "Call";
+    const userId = req.userId || null;
+
+    await pool.query(
+      "INSERT INTO property_leads (property_id, user_id, interaction_type) VALUES (?, ?, ?)",
+      [propertyId, userId, interactionType]
+    );
+
+    res.json({ success: true, message: "Interaction logged successfully" });
+  } catch (err) {
+    console.error("Error logging property lead interaction:", err);
+    res.status(500).json({ error: "Failed to log interaction" });
   }
 });
 

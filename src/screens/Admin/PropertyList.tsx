@@ -35,9 +35,10 @@ import {
   UploadCloud,
   ShoppingBag,
   Store,
-  RefreshCw
+  RefreshCw,
+  Users
 } from "lucide-react";
-import { adminApi, AdminProperty } from "@/lib/adminApi";
+import { adminApi, AdminProperty, AdminPropertyLead } from "@/lib/adminApi";
 import { mediaUrl, api, ApiPropertyType, getApiUrl } from "@/lib/api";
 
 const statusOptions = [
@@ -191,6 +192,25 @@ export default function PropertyList() {
   const [newImagePreviews, setNewImagePreviews] = useState<string[]>([]);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isLoadingEditDetails, setIsLoadingEditDetails] = useState(false);
+
+  // Property Leads Modal State
+  const [leadsModalProperty, setLeadsModalProperty] = useState<AdminProperty | null>(null);
+  const [propertyLeads, setPropertyLeads] = useState<AdminPropertyLead[]>([]);
+  const [loadingLeads, setLoadingLeads] = useState(false);
+
+  const openLeadsModal = async (property: AdminProperty) => {
+    setLeadsModalProperty(property);
+    setLoadingLeads(true);
+    try {
+      const leads = await adminApi.getPropertyLeads(property.id);
+      setPropertyLeads(leads);
+    } catch (err) {
+      console.error("Failed to load property leads:", err);
+      setPropertyLeads([]);
+    } finally {
+      setLoadingLeads(false);
+    }
+  };
 
   const getTodayString = () => {
     const d = new Date();
@@ -995,6 +1015,7 @@ export default function PropertyList() {
                   <th className="py-4 px-4">TYPE</th>
                   <th className="py-4 px-4">PRICE</th>
                   <th className="py-4 px-4">User Type</th>
+                  <th className="py-4 px-4 text-center">LEADS</th>
                   <th className="py-4 px-4 sm:px-6 text-right">ACTION</th>
                 </tr>
               </thead>
@@ -1140,6 +1161,26 @@ export default function PropertyList() {
                             </div>
                           </div>
                         </div>
+                      </td>
+
+                      {/* LEADS */}
+                      <td className="py-3.5 px-4 text-center whitespace-nowrap min-w-[110px]">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openLeadsModal(p);
+                          }}
+                          title="View user list who contacted the seller via Call or WhatsApp"
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold text-xs transition-all active:scale-95 cursor-pointer shadow-2xs ${
+                            (p.leads_count || 0) > 0
+                              ? "bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200"
+                              : "bg-slate-100 hover:bg-slate-200 text-slate-500 border border-slate-200"
+                          }`}
+                        >
+                          <Users size={13} className={(p.leads_count || 0) > 0 ? "text-blue-600" : "text-slate-400"} />
+                          <span>{p.leads_count || 0} Leads</span>
+                        </button>
                       </td>
 
                       {/* ACTION with Social Media Share & 3-Dots Dropdown */}
@@ -1404,6 +1445,19 @@ export default function PropertyList() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openLeadsModal(p)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                          (p.leads_count || 0) > 0
+                            ? "bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200"
+                            : "bg-slate-100 hover:bg-slate-200 text-slate-500"
+                        }`}
+                        title={`View ${p.leads_count || 0} leads`}
+                      >
+                        <Users size={12} className={(p.leads_count || 0) > 0 ? "text-blue-600" : "text-slate-400"} />
+                        <span>{p.leads_count || 0} Leads</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => openEditModal(p)}
@@ -2470,6 +2524,166 @@ export default function PropertyList() {
                 className="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-xs disabled:opacity-50 cursor-pointer"
               >
                 {isDeleting ? "Deleting..." : "Yes, Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PROPERTY LEADS MODAL WITH PROMINENT RED CLOSE BUTTON */}
+      {leadsModalProperty && (
+        <div
+          className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in duration-200"
+          onClick={() => setLeadsModalProperty(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden relative animate-in zoom-in-95 duration-200 flex flex-col max-h-[88vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 relative">
+              <div className="pr-12">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                    #{leadsModalProperty.id}
+                  </span>
+                  <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    Property Leads & Inquiries
+                  </span>
+                </div>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 mt-1 truncate max-w-md sm:max-w-lg">
+                  {leadsModalProperty.title}
+                </h3>
+              </div>
+
+              {/* Red Close Button as explicitly requested by user */}
+              <button
+                type="button"
+                onClick={() => setLeadsModalProperty(null)}
+                className="absolute top-5 right-5 w-9 h-9 rounded-full bg-red-500 hover:bg-red-600 active:scale-95 text-white flex items-center justify-center shadow-md transition-all cursor-pointer"
+                title="Close"
+              >
+                <X size={18} className="stroke-[2.5]" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+              {loadingLeads ? (
+                <div className="py-12 flex flex-col items-center justify-center gap-3 text-slate-500">
+                  <RefreshCw size={24} className="animate-spin text-blue-600" />
+                  <span className="text-xs font-medium">Loading leads data...</span>
+                </div>
+              ) : propertyLeads.length === 0 ? (
+                <div className="py-12 flex flex-col items-center justify-center gap-2 text-center text-slate-400">
+                  <Users size={40} className="stroke-[1.5] text-slate-300 mb-1" />
+                  <p className="text-sm font-bold text-slate-700">No leads recorded yet</p>
+                  <p className="text-xs text-slate-400 max-w-sm">
+                    When visitors click the Call or WhatsApp contact buttons for this property, their details will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between pb-2 text-xs font-bold text-slate-500 border-b border-slate-100">
+                    <span>Total Contact Interactions ({propertyLeads.length})</span>
+                    <span>Logged In / Guest Visitors</span>
+                  </div>
+
+                  <div className="divide-y divide-slate-100">
+                    {propertyLeads.map((lead) => (
+                      <div key={lead.id} className="py-3.5 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {lead.avatar_url ? (
+                            <img
+                              src={lead.avatar_url}
+                              alt={lead.name || "User"}
+                              className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-800 font-bold text-xs flex items-center justify-center shrink-0">
+                              {(lead.name || "U").charAt(0).toUpperCase()}
+                            </div>
+                          )}
+
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                                {lead.name || "Guest / Anonymous"}
+                              </span>
+                              <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                {lead.user_id ? `User ID: #${lead.user_id}` : "Visitor"}
+                              </span>
+                              {lead.user_role && (
+                                <span className="text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800">
+                                  {lead.user_role}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-3 mt-1 text-[11px] text-slate-500 flex-wrap">
+                              {lead.phone && (
+                                <a
+                                  href={`tel:${lead.phone}`}
+                                  className="inline-flex items-center gap-1 font-medium hover:text-emerald-600 transition-colors"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <Phone size={11} className="text-slate-400" />
+                                  <span>{lead.phone}</span>
+                                </a>
+                              )}
+                              {lead.email && (
+                                <span className="text-slate-500 truncate max-w-[200px]">
+                                  {lead.email}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Interaction Badge & Timestamp */}
+                        <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-2xs ${
+                              lead.interaction_type === "WhatsApp"
+                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                : "bg-sky-50 text-sky-700 border border-sky-200"
+                            }`}
+                          >
+                            {lead.interaction_type === "WhatsApp" ? (
+                              <img src="/images/whatsapp.svg" alt="WA" className="w-3.5 h-3.5 object-contain" />
+                            ) : (
+                              <Phone size={12} className="text-sky-600" />
+                            )}
+                            <span>{lead.interaction_type}</span>
+                          </span>
+
+                          <span className="text-[10px] text-slate-400 font-medium">
+                            {new Date(lead.created_at).toLocaleString("en-IN", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: true,
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <span>Logged interactions from public property page</span>
+              <button
+                type="button"
+                onClick={() => setLeadsModalProperty(null)}
+                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl font-bold transition-colors cursor-pointer"
+              >
+                Close
               </button>
             </div>
           </div>

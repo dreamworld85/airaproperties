@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
-import { Heart, Share2, Flag, Phone, MessageCircle, ChevronLeft, ChevronRight, MapPin, X, Star, Maximize, BedDouble, Bath, Compass, Eye, Download, Play, Shield, Award, Calendar, Check, Building, Building2, Scan, ShieldCheck, Users, CheckCircle2, Tag, Image as ImageIcon, Coins, Zap, Copy } from "lucide-react";
+import { Heart, Share2, Flag, Phone, MessageCircle, ChevronLeft, ChevronRight, MapPin, X, Star, Maximize, BedDouble, Bath, Compass, Eye, Download, Play, Shield, Award, Calendar, Check, Building, Building2, Scan, ShieldCheck, Users, CheckCircle2, Tag, Image as ImageIcon, Coins, Zap, Copy, Link2 } from "lucide-react";
 import { api, ApiPropertyDetail, mediaUrl, formatArea, getLandAreaDetails, parseYouTubeVideo } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
 import RoleBadge from "@/components/RoleBadge";
@@ -366,6 +366,14 @@ export default function PublicPropertyDetails() {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [enableScheduleVisit, setEnableScheduleVisit] = useState(true);
   const [copiedPhone, setCopiedPhone] = useState(false);
+  const [showAdminLeadsModal, setShowAdminLeadsModal] = useState(false);
+  const [adminContactNumber, setAdminContactNumber] = useState("+91 7012021221");
+
+  useEffect(() => {
+    api.fetchSetting("admin_contact_number").then((res) => {
+      if (res?.value) setAdminContactNumber(res.value);
+    }).catch(() => {});
+  }, []);
   const carouselRef = useRef<HTMLDivElement>(null);
 
   const handleThumbnailClick = (idx: number) => {
@@ -510,9 +518,10 @@ export default function PublicPropertyDetails() {
     }
 
     try {
+      api.logLeadInteraction(property.id, type);
       if (!hasAccess && !isOwner) {
         // Unlock contact by deducting 1 token (or free if already unlocked)
-        const res = await api.recordClickInquiry(property.id);
+        const res = await api.recordClickInquiry(property.id, type);
 
         // Fetch refreshed property with unmasked contact numbers
         const fresh = await api.fetchProperty(property.id);
@@ -1384,25 +1393,36 @@ View Details: ${window.location.origin}/property/${property.id}`;
             </div>
 
             {/* Contact Buttons with Icon & Label */}
-            <div className="w-full flex flex-col gap-2.5 mt-1 border-t border-slate-100 pt-4">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                  <Phone size={12} className="text-emerald-700" /> Seller Contact Options
-                </span>
+            <div className="w-full flex flex-col gap-3.5 mt-1 border-t border-slate-100 pt-4 bg-[#FAF8F3] rounded-2xl p-4 sm:p-5 border border-gray-200/80 shadow-xs">
+              <span className="text-xs font-black uppercase tracking-wider text-gray-800 font-display flex items-center gap-1.5">
+                <Phone size={13} className="text-[#1B5E4F]" />
+                <span>SELLER CONTACT OPTIONS</span>
+              </span>
+
+              {/* Tokens or Unlocked Badge */}
+              <div>
                 {hasAccess || isOwner ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
-                    <Check size={11} className="stroke-[3]" /> Unlocked
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-md shadow-2xs">
+                    <Check size={13} className="stroke-[3]" />
+                    <span>Unlocked</span>
                   </span>
                 ) : (
-                  <span className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${
-                    (user?.enquiryCreditsLeft ?? 0) > 0 
-                      ? "text-amber-800 bg-amber-100 border border-amber-200" 
-                      : "text-rose-700 bg-rose-100 border border-rose-200"
-                  }`}>
-                    <Coins size={11} /> {(user?.enquiryCreditsLeft ?? 0) > 0 ? `${user?.enquiryCreditsLeft} Tokens` : "0 Tokens"}
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-800 bg-white border border-gray-200 px-3 py-1 rounded-md shadow-2xs">
+                    <Coins size={13} className="text-gray-700" />
+                    <span>{(user?.enquiryCreditsLeft ?? 0) > 0 ? `${user?.enquiryCreditsLeft} Tokens Available` : "0 Tokens Available"}</span>
                   </span>
                 )}
               </div>
+
+              {/* Property Leads Button - Blue Full Width */}
+              <button
+                type="button"
+                onClick={() => setShowAdminLeadsModal(true)}
+                className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+              >
+                <Link2 size={16} className="shrink-0" />
+                <span>Property Leads</span>
+              </button>
 
               {hasAccess || isOwner ? (
                 <div className="flex flex-col gap-2.5">
@@ -1410,9 +1430,9 @@ View Details: ${window.location.origin}/property/${property.id}`;
                     <button
                       type="button"
                       onClick={(e) => handleContactClick(e, "Call")}
-                      className="flex-1 h-[48px] px-3.5 bg-[#1B5E4F] hover:bg-[#14483d] text-white font-medium text-xs sm:text-sm rounded-2xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 min-w-0"
+                      className="py-2.5 px-6 bg-[#1B5E4F] hover:bg-[#14483d] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
                     >
-                      <Phone size={16} className="shrink-0" />
+                      <Phone size={15} />
                       <span className="truncate">Call: {property.contactNumber || property.ownerPhone}</span>
                     </button>
 
@@ -1429,74 +1449,97 @@ View Details: ${window.location.origin}/property/${property.id}`;
                           }
                         }}
                         title={copiedPhone ? "Copied!" : "Copy phone number"}
-                        className="w-[48px] h-[48px] bg-white hover:bg-gray-50 text-gray-700 border border-gray-200/90 rounded-2xl flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-2xs"
+                        className="w-[42px] h-[42px] bg-white hover:bg-gray-50 text-gray-700 border border-gray-200/90 rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-2xs"
                       >
-                        {copiedPhone ? <Check size={18} className="text-emerald-600 stroke-[2.5]" /> : <Copy size={18} />}
+                        {copiedPhone ? <Check size={16} className="text-emerald-600 stroke-[2.5]" /> : <Copy size={16} />}
                       </button>
-                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1 bg-gray-900 text-white text-[11px] font-medium rounded-lg shadow-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none z-30">
-                        {copiedPhone ? "Copied!" : "Copy number"}
-                        <span className="absolute top-full left-1/2 -translate-x-1/2 -mt-[1px] border-4 border-transparent border-t-gray-900" />
-                      </div>
-                    </div>
-
-                    {/* WhatsApp Icon Button with Tooltip */}
-                    <div className="relative group shrink-0">
-                      <button
-                        type="button"
-                        onClick={(e) => handleContactClick(e, "WhatsApp")}
-                        title={`Chat with ${formattedUserRole}`}
-                        className="w-[48px] h-[48px] rounded-2xl flex items-center justify-center transition-all active:scale-95 hover:scale-105 cursor-pointer p-0 border-0 bg-transparent overflow-hidden"
-                      >
-                        <img
-                          src="/images/whatsapp.svg"
-                          alt={`Chat with ${formattedUserRole}`}
-                          className="w-full h-full object-contain"
-                        />
-                      </button>
-                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1 bg-gray-900 text-white text-[11px] font-medium rounded-lg shadow-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none z-30">
-                        Chat with {formattedUserRole}
-                        <span className="absolute top-full left-1/2 -translate-x-1/2 -mt-[1px] border-4 border-transparent border-t-gray-900" />
-                      </div>
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-gray-500 text-center font-medium leading-relaxed">
+                  <button
+                    type="button"
+                    onClick={(e) => handleContactClick(e, "WhatsApp")}
+                    title={`Chat with ${formattedUserRole}`}
+                    className="py-2.5 px-6 bg-[#25D366] hover:bg-[#20bd5a] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
+                  >
+                    <img
+                      src="/images/whatsapp.svg"
+                      alt={`Chat with ${formattedUserRole}`}
+                      className="w-[18px] h-[18px] object-contain shrink-0"
+                    />
+                    <span>WhatsApp: {property.whatsappNumber || property.contactNumber || property.ownerPhone}</span>
+                  </button>
+
+                  <p className="text-[11px] text-gray-500 font-medium">
                     Direct contact unlocked. You have permanent access to this seller.
                   </p>
                 </div>
+              ) : (user?.enquiryCreditsLeft ?? 0) > 0 ? (
+                <div className="flex flex-col gap-2.5">
+                  <button
+                    type="button"
+                    onClick={(e) => handleContactClick(e, "Call")}
+                    className="py-2.5 px-6 bg-[#1B5E4F] hover:bg-[#14483d] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
+                  >
+                    <Phone size={15} />
+                    <span>Call (1 Token)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => handleContactClick(e, "WhatsApp")}
+                    className="py-2.5 px-6 bg-[#25D366] hover:bg-[#20bd5a] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
+                  >
+                    <img src="/images/whatsapp.svg" alt="WhatsApp" className="w-[18px] h-[18px] object-contain shrink-0" />
+                    <span>WhatsApp (1 Token)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => handleContactClick(e, "Call")}
+                    className="w-full py-2.5 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                  >
+                    <Zap size={14} className="text-amber-500" />
+                    <span>Reveal Numbers Without Calling (1 Token)</span>
+                  </button>
+
+                  <p className="text-[11px] text-gray-500 font-medium">
+                    Uses 1 of your {user?.enquiryCreditsLeft} tokens. Once unlocked, access is permanent.
+                  </p>
+                </div>
               ) : (
-                <>
-                  {(property.contactNumber || property.ownerPhone) && (
-                    <a
-                      href={undefined}
-                      onClick={(e) => handleContactClick(e, "Call")}
-                      className="w-full py-3 px-4 rounded-xl bg-ink hover:bg-black text-cream text-xs sm:text-sm font-normal font-display flex items-center justify-center gap-2.5 shadow-md transition-all active:scale-[0.98] cursor-pointer" style={{ fontWeight: 400 }}
-                    >
-                      <Phone size={14} />
-                      <span>
-                        {(user?.enquiryCreditsLeft ?? 0) > 0 
-                          ? "Call (1 Token)" 
-                          : "Call: +91 XXXXX XXXXX"
-                        }
-                      </span>
-                    </a>
-                  )}
-                  
-                  {(property.whatsappNumber || property.ownerPhone) && (
-                    <a
-                      href={undefined}
-                      onClick={(e) => handleContactClick(e, "WhatsApp")}
-                      className="w-full py-3 px-4 rounded-xl border border-forest hover:bg-forest/5 text-forest text-xs sm:text-sm font-normal font-display flex items-center justify-center gap-2.5 transition-all active:scale-[0.98] cursor-pointer" style={{ fontWeight: 400 }}>
-                      <img src="/images/whatsapp.svg" alt="WhatsApp" className="w-[22px] h-[22px] object-contain shrink-0" />
-                      <span>
-                        {(user?.enquiryCreditsLeft ?? 0) > 0 
-                          ? "WhatsApp (1 Token)" 
-                          : "WhatsApp: +91 XXXXX XXXXX"
-                        }
-                      </span>
-                    </a>
-                  )}
-                </>
+                <div className="flex flex-col gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowPaywall(true)}
+                    className="py-2.5 px-6 bg-[#1B5E4F] hover:bg-[#14483d] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
+                  >
+                    <Phone size={15} />
+                    <span>Call (1 Token)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPaywall(true)}
+                    className="py-2.5 px-6 bg-[#25D366] hover:bg-[#20bd5a] text-white font-medium text-xs sm:text-sm rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center gap-2 w-fit"
+                  >
+                    <img src="/images/whatsapp.svg" alt="WhatsApp" className="w-[18px] h-[18px] object-contain shrink-0" />
+                    <span>WhatsApp (1 Token)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPaywall(true)}
+                    className="w-full py-2.5 px-3 bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs"
+                  >
+                    <Zap size={14} className="text-amber-500" />
+                    <span>Reveal Numbers Without Calling (1 Token)</span>
+                  </button>
+
+                  <p className="text-[11px] text-gray-500 font-medium">
+                    You have 0 enquiry tokens remaining. Top up tokens to view seller contact numbers.
+                  </p>
+                </div>
               )}
             </div>
           </div>
@@ -1509,6 +1552,64 @@ View Details: ${window.location.origin}/property/${property.id}`;
           propertyTitle={property.title}
           onClose={() => setShowViewersModal(false)}
         />
+      )}
+
+      {/* Property Leads Admin Popup Modal with Red Close Button */}
+      {showAdminLeadsModal && property && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-sm sm:max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden relative animate-in zoom-in-95 duration-200 p-6 sm:p-7">
+            {/* Red Close Button */}
+            <button
+              type="button"
+              onClick={() => setShowAdminLeadsModal(false)}
+              className="absolute top-4 right-4 w-9 h-9 rounded-full bg-red-500 hover:bg-red-600 active:scale-95 text-white flex items-center justify-center shadow-md transition-all cursor-pointer"
+              title="Close"
+            >
+              <X size={18} className="stroke-[2.5]" />
+            </button>
+
+            {/* Icon */}
+            <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-4 border border-blue-100 shadow-xs">
+              <Link2 size={26} className="stroke-[2.5]" />
+            </div>
+
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 text-center font-display">
+              Property Leads
+            </h3>
+            
+            <p className="text-xs sm:text-sm font-medium text-slate-600 text-center mt-2 leading-relaxed">
+              Contact Aira Properties Admin for Leads details
+            </p>
+
+            <div className="mt-5 p-4 bg-slate-50 rounded-2xl border border-slate-200/80 flex flex-col items-center gap-1.5 text-center">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Aira Properties Admin Desk
+              </span>
+              <span className="text-base sm:text-lg font-extrabold text-slate-900 tracking-wide font-mono">
+                {adminContactNumber}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 mt-5">
+              <a
+                href={`tel:${adminContactNumber.replace(/\D/g, "")}`}
+                className="py-3 px-4 bg-[#1B5E4F] hover:bg-[#14483d] text-white rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all active:scale-95 text-center"
+              >
+                <Phone size={15} />
+                <span>Call Admin</span>
+              </a>
+              <a
+                href={`https://wa.me/${adminContactNumber.replace(/\D/g, "").startsWith("91") ? adminContactNumber.replace(/\D/g, "") : `91${adminContactNumber.replace(/\D/g, "")}`}?text=${encodeURIComponent(`Hi Admin, I would like to get Leads details for Property #${property.id} (${property.title}).`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-3 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all active:scale-95 text-center"
+              >
+                <img src="/images/whatsapp.svg" alt="WhatsApp" className="w-[18px] h-[18px] object-contain" />
+                <span>WhatsApp</span>
+              </a>
+            </div>
+          </div>
+        </div>
       )}
       {showPaywall && (
         <SubscriptionPaywallModal 

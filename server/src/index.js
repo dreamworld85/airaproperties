@@ -934,6 +934,19 @@ async function checkDbMigration() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 
+    // Create property_leads table tracking calls and whatsapp clicks
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS property_leads (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        property_id INT NOT NULL,
+        user_id INT NULL,
+        interaction_type VARCHAR(20) NOT NULL DEFAULT 'Call',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_pl_prop (property_id),
+        INDEX idx_pl_user (user_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
     // Create top_locations table if it does not exist
     await pool.query(`
       CREATE TABLE IF NOT EXISTS top_locations (

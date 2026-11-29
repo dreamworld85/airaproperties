@@ -496,10 +496,14 @@ export const api = {
     return handle<{ success: boolean; message: string }>(res);
   },
 
-  async recordClickInquiry(propertyId: number) {
+  async recordClickInquiry(propertyId: number, interactionType?: "Call" | "WhatsApp" | "Unlock") {
     const res = await fetch(`${API_URL}/api/properties/${propertyId}/click-inquiry`, {
       method: "POST",
-      headers: authHeaders(),
+      headers: {
+        ...authHeaders(),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ interaction_type: interactionType }),
     });
     return handle<{
       success: boolean;
@@ -511,6 +515,23 @@ export const api = {
       whatsappNumber?: string;
       isReAccess?: boolean;
     }>(res);
+  },
+
+  async logLeadInteraction(propertyId: number | string, interactionType: "Call" | "WhatsApp") {
+    try {
+      const res = await fetch(`${API_URL}/api/properties/${propertyId}/lead-interaction`, {
+        method: "POST",
+        headers: {
+          ...authHeaders(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ interaction_type: interactionType }),
+      });
+      return handle<{ success: boolean; message: string }>(res);
+    } catch (e) {
+      console.warn("Could not log lead interaction:", e);
+      return null;
+    }
   },
 
   async fetchMyProfile() {

@@ -73,8 +73,22 @@ export interface AdminProperty {
   listing_role?: string;
   status: "Draft" | "Pending" | "Active" | "Inactive" | "Rejected" | "Sold";
   images: string[];
+  leads_count?: number;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface AdminPropertyLead {
+  id: number;
+  property_id: number;
+  user_id: number | null;
+  interaction_type: "Call" | "WhatsApp";
+  created_at: string;
+  name?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  avatar_url?: string | null;
+  user_role?: string | null;
 }
 
 export interface AdminCustomerReview {
@@ -225,6 +239,12 @@ export const adminApi = {
   async getProperty(id: number | string): Promise<any> {
     const res = await fetch(`${API_URL}/api/admin/properties/${id}`, { headers: getAdminHeaders() });
     if (!res.ok) throw new Error("Failed to load property details.");
+    return res.json();
+  },
+
+  async getPropertyLeads(id: number | string): Promise<AdminPropertyLead[]> {
+    const res = await fetch(`${API_URL}/api/admin/properties/${id}/leads`, { headers: getAdminHeaders() });
+    if (!res.ok) throw new Error("Failed to load property leads.");
     return res.json();
   },
 

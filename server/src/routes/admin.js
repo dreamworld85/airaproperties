@@ -819,7 +819,8 @@ router.get("/properties", async (req, res) => {
              u.role as user_role,
              u.avatar_url as uploader_avatar,
              u.phone as uploader_phone,
-             u.email as uploader_email
+             u.email as uploader_email,
+             (SELECT COUNT(*) FROM property_leads pl WHERE pl.property_id = p.id) as leads_count
       FROM properties p 
       JOIN users u ON p.owner_id = u.id 
       WHERE 1=1
@@ -907,6 +908,26 @@ router.get("/properties", async (req, res) => {
   } catch (err) {
     console.error("ADMIN PROPERTIES ERROR:", err);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/admin/properties/:id/leads - Fetch all users who clicked Call/WhatsApp for this property
+router.get("/properties/:id/leads", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const [leads] = await pool.query(
+      `SELECT pl.id, pl.property_id, pl.user_id, pl.interaction_type, pl.created_at,
+              u.name, u.phone, u.email, u.avatar_url, u.role as user_role
+       FROM property_leads pl
+       LEFT JOIN users u ON pl.user_id = u.id
+       WHERE pl.property_id = ?
+       ORDER BY pl.created_at DESC`,
+      [id]
+    );
+    res.json(leads);
+  } catch (err) {
+    console.error("ADMIN GET PROPERTY LEADS ERROR:", err);
+    res.status(500).json({ error: "Failed to fetch property leads" });
   }
 });
 
@@ -1125,6 +1146,7 @@ router.delete("/properties/:id", async (req, res) => {
 
     // 2. Defensively delete all child records and media associated with this property
     await conn.query("DELETE FROM contact_clicks WHERE property_id = ?", [id]);
+    await conn.query("DELETE FROM property_leads WHERE property_id = ?", [id]).catch(() => {});
     await conn.query("DELETE FROM enquiries WHERE property_id = ?", [id]);
     await conn.query("DELETE FROM notifications WHERE property_id = ?", [id]);
     await conn.query("DELETE FROM property_reviews WHERE property_id = ?", [id]);
