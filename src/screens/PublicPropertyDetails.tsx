@@ -1009,14 +1009,17 @@ View Details: ${window.location.origin}/property/${property.id}`;
                     const IconComponent = item.icon;
 
                     return (
-                      <div key={`${item.label}-${idx}`} className={`flex flex-col justify-start text-left p-3 ${borderClasses}`}>
-                        <div className="flex items-center gap-1.5">
+                      <div key={`${item.label}-${idx}`} className={`flex flex-col justify-start text-left p-2.5 xs:p-3 ${borderClasses}`}>
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <IconComponent size={14} className="text-[#2563eb] shrink-0 stroke-[2.2]" />
-                          <span className="text-[9.5px] xs:text-[10px] font-bold text-[#59AD63] uppercase tracking-wider truncate">
+                          <span className="text-[9px] xs:text-[10px] font-bold text-[#59AD63] uppercase tracking-wider truncate">
                             {item.label}
                           </span>
                         </div>
-                        <span className="text-[12px] xs:text-[13px] font-bold text-gray-900 leading-snug mt-1 truncate">
+                        <span 
+                          className="text-[12px] xs:text-[13px] font-medium text-gray-900 leading-snug mt-1 truncate"
+                          style={{ fontWeight: 500 }}
+                        >
                           {item.value}
                         </span>
                       </div>
