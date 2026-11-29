@@ -341,7 +341,13 @@ export default function PublicPropertyDetails() {
   const navigate = useNavigate();
   const location = useLocation();
   const isJustUpdated = new URLSearchParams(location.search).get("updated") === "true";
-  const { token, user, login } = useAuth();
+  const { token, user, login, refreshUser } = useAuth();
+
+  useEffect(() => {
+    if (token && refreshUser) {
+      refreshUser();
+    }
+  }, [token]);
   const [property, setProperty] = useState<ApiPropertyDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1244,9 +1250,10 @@ View Details: ${window.location.origin}/property/${property.id}`;
               </div>
             )}
 
-            {/* CTA action button */}
-            <div className="flex gap-2 mt-1.5">
+            {/* CTA action buttons matching requested design */}
+            <div className="flex gap-2 mt-1.5 w-full select-none">
               <button
+                type="button"
                 onClick={() => {
                   if (hasAccess && (property.whatsappNumber || property.ownerPhone)) {
                     window.open(`https://wa.me/${(property.whatsappNumber || property.ownerPhone || "").replace(/\D/g, "")}?text=${waMessage}`, "_blank");
@@ -1254,9 +1261,26 @@ View Details: ${window.location.origin}/property/${property.id}`;
                     setShowContactModal(true);
                   }
                 }}
-                className="w-full py-3.5 px-4 rounded-2xl bg-forest hover:bg-forest/90 text-white font-display font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md hover:shadow-lg transition-all active:scale-[0.98] cursor-pointer"
+                className="w-[60%] py-3.5 px-3 bg-forest hover:bg-forest/90 text-white font-display font-extrabold text-xs flex items-center justify-center rounded-none shadow-sm transition-all active:scale-[0.98] cursor-pointer"
               >
                 <span>Enquire Now</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!token) {
+                    navigate("/login");
+                    return;
+                  }
+                  setShowPaywall(true);
+                }}
+                className="w-[40%] py-3.5 px-3 bg-forest hover:bg-forest/90 font-display font-bold text-xs flex items-center justify-center rounded-none shadow-sm transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
+              >
+                <span className="text-[#FFD700]">User Token</span>
+                <span className="text-white ml-1">
+                  ({user?.enquiryCreditsLeft !== undefined && user?.enquiryCreditsLeft !== null ? user.enquiryCreditsLeft : "--"})
+                </span>
               </button>
             </div>
 
