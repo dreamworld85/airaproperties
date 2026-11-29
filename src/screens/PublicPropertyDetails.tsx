@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
-import { Heart, Share2, Flag, Phone, MessageCircle, ChevronLeft, ChevronRight, MapPin, X, Star, Maximize, BedDouble, Bath, Compass, Eye, Download, Play, Shield, Award, Calendar, Check, Building, Users, CheckCircle2, Tag, Image as ImageIcon, Coins, Zap, Copy } from "lucide-react";
+import { Heart, Share2, Flag, Phone, MessageCircle, ChevronLeft, ChevronRight, MapPin, X, Star, Maximize, BedDouble, Bath, Compass, Eye, Download, Play, Shield, Award, Calendar, Check, Building, Building2, Scan, ShieldCheck, Users, CheckCircle2, Tag, Image as ImageIcon, Coins, Zap, Copy } from "lucide-react";
 import { api, ApiPropertyDetail, mediaUrl, formatArea, getLandAreaDetails, parseYouTubeVideo } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
 import RoleBadge from "@/components/RoleBadge";
@@ -857,26 +857,47 @@ View Details: ${window.location.origin}/property/${property.id}`;
         <div className="px-5 pt-4 flex flex-col gap-4">
           {/* Price & Details Header */}
           <div className="bg-white rounded-3xl border border-charcoal/5 p-5 shadow-sm flex flex-col gap-3">
-            {/* Badge & Star Rating Row */}
+            {/* 1. Badge & Meta (Views & Reviews) Row matching Image 1 */}
             <div className="flex items-center justify-between select-none">
-              <span className="px-3 py-1 rounded-full border border-forest/35 bg-forest/5 text-forest text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
-                <Building size={11.5} className="text-forest" />
-                {property.propertyType === "Plot / Land" ? "Land" : property.propertyType === "Independent House / Villa" ? "House" : property.propertyType}
+              <span className="px-2.5 py-1 rounded-md border border-[#59AD63]/30 bg-[#59AD63]/5 text-[#59AD63] text-[10px] xs:text-[10.5px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                <Building2 size={13} className="text-[#59AD63]" />
+                {property.propertyType}
               </span>
-              <button 
-                onClick={() => navigate(`/property/${property.id}/reviews`)}
-                className="flex items-center gap-1 text-[11px] font-bold text-slate hover:text-charcoal transition-colors cursor-pointer"
-              >
-                <Star size={14} className="fill-gold text-gold" />
-                <span className="text-charcoal font-black">{property.avgRating ? property.avgRating.toFixed(1) : "4.0"}</span>
-                <span>({property.ratingCount || 0} reviews)</span>
-              </button>
+              
+              <div className="flex items-center gap-2">
+                {/* Views: just number and icon */}
+                {isOwner ? (
+                  <button 
+                    onClick={() => setShowViewersModal(true)}
+                    className="flex items-center gap-1 text-[11px] font-bold text-[#6366f1] bg-[#ede9fe] hover:bg-[#e0e7ff] px-2 py-0.5 rounded-md select-none cursor-pointer transition-colors"
+                    title="View visitors"
+                  >
+                    <Eye size={13} className="text-[#6366f1]" />
+                    <span>{property.views || 0}</span>
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-1 text-[11px] font-bold text-[#6366f1] bg-[#ede9fe] px-2 py-0.5 rounded-md select-none">
+                    <Eye size={13} className="text-[#6366f1]" />
+                    <span>{property.views || 0}</span>
+                  </div>
+                )}
+
+                {/* Star Rating & Reviews */}
+                <button 
+                  onClick={() => navigate(`/property/${property.id}/reviews`)}
+                  className="flex items-center gap-1 text-[11px] font-bold text-slate hover:text-charcoal transition-colors cursor-pointer"
+                >
+                  <Star size={14} className="fill-[#F59E0B] text-[#F59E0B]" />
+                  <span className="text-charcoal font-black">{property.avgRating ? property.avgRating.toFixed(1) : "4.0"}</span>
+                  <span className="text-slate/80 font-medium">({property.ratingCount || 0} reviews)</span>
+                </button>
+              </div>
             </div>
 
-            {/* Title */}
+            {/* 2. Title & Location */}
             <div className="text-left mt-0.5">
-              <h1 className="font-display font-black text-[18px] xs:text-[21px] text-forest leading-tight">
-                {property.title.replace("Plot / Land", "Land").replace("Independent House / Villa", "House")}
+              <h1 className="font-display font-black text-[18px] xs:text-[21px] text-[#307f30] leading-tight">
+                {property.title}
               </h1>
               <p className="flex items-center gap-1.5 text-[11px] xs:text-[11.5px] text-slate mt-1 font-semibold">
                 <MapPin size={13.5} className="text-[#25D366] shrink-0" /> 
@@ -884,142 +905,126 @@ View Details: ${window.location.origin}/property/${property.id}`;
               </p>
 
               {/* Quick Property Meta Info (Property ID, User, Posted on) in a single line */}
-              <div className="flex items-center divide-x divide-gray-200 py-2.5 mt-2.5 border-t border-gray-200/80 select-none">
+              <div className="flex items-center divide-x divide-gray-200/80 py-2.5 mt-2.5 border-t border-b border-gray-100 select-none">
                 <div className="pr-4 xs:pr-5 shrink-0 text-left">
-                  <div className="text-[10px] xs:text-[11px] uppercase text-black font-semibold tracking-wider">Property ID</div>
-                  <div className="text-[11px] xs:text-[12px] font-medium text-[#307f30] mt-0.5">{formattedPropertyId}</div>
+                  <div className="text-[10px] xs:text-[11px] uppercase text-gray-900 font-bold tracking-wider">Property ID</div>
+                  <div className="text-[11.5px] xs:text-[12.5px] font-bold text-[#307f30] mt-0.5">{formattedPropertyId}</div>
                 </div>
-                <div className="px-4 xs:pr-5 shrink-0 text-left">
-                  <div className="text-[10px] xs:text-[11px] uppercase text-black font-semibold tracking-wider">User</div>
-                  <div className="text-[11px] xs:text-[12px] font-medium text-[#307f30] mt-0.5">{formattedUserRole}</div>
+                <div className="px-4 xs:px-5 shrink-0 text-left">
+                  <div className="text-[10px] xs:text-[11px] uppercase text-gray-900 font-bold tracking-wider">User</div>
+                  <div className="text-[11.5px] xs:text-[12.5px] font-bold text-[#307f30] mt-0.5">{formattedUserRole}</div>
                 </div>
                 <div className="pl-4 xs:pl-5 shrink-0 text-left">
-                  <div className="text-[10px] xs:text-[11px] uppercase text-black font-semibold tracking-wider">Posted on</div>
-                  <div className="text-[11px] xs:text-[12px] font-medium text-[#307f30] mt-0.5">{formattedPostedDate}</div>
+                  <div className="text-[10px] xs:text-[11px] uppercase text-gray-900 font-bold tracking-wider">Posted on</div>
+                  <div className="text-[11.5px] xs:text-[12.5px] font-bold text-[#307f30] mt-0.5">{formattedPostedDate}</div>
                 </div>
               </div>
             </div>
 
-            {/* Price & Negotiable tag */}
-            <div className="flex items-center justify-between mt-1 border-t border-charcoal/5 pt-3">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-[16px] font-black text-ink leading-none whitespace-nowrap">
-                  {formatPrice(property.price)}
+            {/* 3. Price & Negotiable tag only */}
+            <div className="flex items-center gap-2 mt-1 pt-1">
+              <span className="text-[18px] xs:text-[20px] font-black text-ink leading-none whitespace-nowrap font-display">
+                {formatPrice(property.price)}
+              </span>
+              {property.isPriceNegotiable && (
+                <span className="text-[9px] xs:text-[9.5px] font-black text-[#59AD63] bg-[#59AD63]/10 border border-[#59AD63]/30 px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0">
+                  Negotiable
                 </span>
-                {property.isPriceNegotiable && (
-                  <span className="text-[7.5px] xs:text-[8.5px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-500/15 px-1.5 py-0.5 rounded-md uppercase tracking-wider shrink-0">
-                    Negotiable
-                  </span>
-                )}
-              </div>
-              {isOwner ? (
-                <button 
-                  onClick={() => setShowViewersModal(true)}
-                  className="flex items-center gap-1 text-[9px] xs:text-[9.5px] text-indigo-600 bg-indigo-50 hover:bg-indigo-100/85 px-2 py-1 rounded-full font-extrabold select-none cursor-pointer transition-colors shrink-0"
-                >
-                  <Eye size={12} className="text-indigo-500" />
-                  <span>{property.views || 0} views</span>
-                </button>
-              ) : (
-                <div className="flex items-center gap-1 text-[9px] xs:text-[9.5px] text-slate/75 bg-slate-50 border border-charcoal/5 px-2 py-1 rounded-full select-none font-bold shrink-0">
-                  <Eye size={12} className="text-slate/60" />
-                  <span>{property.views || 0} views</span>
-                </div>
               )}
             </div>
 
-            {/* Specs Horizontal Box Row */}
-            <div className="grid grid-cols-4 bg-slate-50/20 select-none">
-              {property.propertyType === "Plot / Land" || property.propertyType === "Land" ? (
-                <>
-                  {/* Purpose */}
-                  <div className="flex flex-col items-center justify-center text-center gap-1 border-r border-charcoal/5">
-                    <Tag size={16.5} className="text-forest/85" />
-                    <span className="font-display font-medium text-[11.5px] xs:text-[13px] text-charcoal leading-none mt-0.5 capitalize">
-                      {property.purpose || "Sale"}
-                    </span>
-                    <span className="text-[8px] xs:text-[9px] font-medium text-slate/75 uppercase tracking-wider">Purpose</span>
-                  </div>
-                  {/* Facing */}
-                  <div className="flex flex-col items-center justify-center text-center gap-1 border-r border-charcoal/5">
-                    <Compass size={16.5} className="text-forest/85" />
-                    <span className="font-display font-medium text-[11.5px] xs:text-[13px] text-charcoal leading-none mt-0.5 capitalize truncate max-w-[95%]">
-                      {property.facing || "N/A"}
-                    </span>
-                    <span className="text-[8px] xs:text-[9px] font-medium text-slate/75 uppercase tracking-wider">Facing</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {/* Beds */}
-                  <div className="flex flex-col items-center justify-center text-center gap-1 border-r border-charcoal/5">
-                    <BedDouble size={16.5} className="text-forest/85" />
-                    <span className="font-display font-medium text-[11.5px] xs:text-[13px] text-charcoal leading-none mt-0.5">{property.bedrooms || 0}</span>
-                    <span className="text-[8px] xs:text-[9px] font-medium text-slate/75 uppercase tracking-wider">Beds</span>
-                  </div>
-                  {/* Baths */}
-                  <div className="flex flex-col items-center justify-center text-center gap-1 border-r border-charcoal/5">
-                    <Bath size={16.5} className="text-forest/85" />
-                    <span className="font-display font-medium text-[11.5px] xs:text-[13px] text-charcoal leading-none mt-0.5">{property.bathrooms || 0}</span>
-                    <span className="text-[8px] xs:text-[9px] font-medium text-slate/75 uppercase tracking-wider">Bath</span>
-                  </div>
-                </>
-              )}
-              {/* Area */}
-              <div className="flex flex-col items-center justify-center text-center gap-1 border-r border-charcoal/5">
-                <Maximize size={16.5} className="text-forest/85" />
-                {(() => {
-                  if (property.landArea) {
+            {/* 4. Overview 3-Column Grid matching Image 2 */}
+            {(() => {
+              const isLand = property.propertyType === "Plot / Land" || property.propertyType === "Land";
+              const landAreaInfo = getLandAreaDetails(property.areaSqft, property.price, property.areaUnit || (property as any).area_unit);
+
+              const overviewItems: { icon: any; label: string; value: string }[] = isLand ? [
+                { icon: Building2, label: "ID", value: `#${property.id}` },
+                { icon: Building, label: "TYPE", value: property.propertyType || "Land" },
+                { icon: Scan, label: "LAND AREA", value: property.landArea || landAreaInfo.primary || "—" },
+                { icon: Tag, label: "TOTAL PRICE", value: formatPrice(property.price) },
+                { icon: ShieldCheck, label: "PURPOSE", value: property.purpose || "For Sale" },
+                { icon: Compass, label: "FACING", value: property.facing || "Road Facing" },
+                { icon: Calendar, label: "POSSESSION", value: property.propertyAge || "Immediate" },
+              ] : [
+                { icon: Building2, label: "ID", value: `#${property.id}` },
+                { icon: Building, label: "TYPE", value: property.propertyType || "Property" },
+                { 
+                  icon: Scan, 
+                  label: "SUPER BUILT-UP", 
+                  value: property.buildingArea 
+                    ? property.buildingArea 
+                    : property.areaSqft 
+                    ? `${Number(property.areaSqft).toLocaleString("en-IN")} ${property.areaUnit || "sq.ft."}` 
+                    : "—" 
+                },
+                { 
+                  icon: Scan, 
+                  label: "LAND AREA", 
+                  value: property.landArea || (landAreaInfo.primary ? landAreaInfo.primary : "—") 
+                },
+                { 
+                  icon: Bath, 
+                  label: "BATHROOMS", 
+                  value: property.bathrooms ? `${property.bathrooms} Rooms` : "—" 
+                },
+                { 
+                  icon: BedDouble, 
+                  label: "BEDROOMS", 
+                  value: property.bedrooms ? `${property.bedrooms} Rooms` : "—" 
+                },
+                { 
+                  icon: Calendar, 
+                  label: "PROPERTY AGE", 
+                  value: property.propertyAge || "—" 
+                },
+                { 
+                  icon: ShieldCheck, 
+                  label: "FURNISHING", 
+                  value: property.furnishing || "—" 
+                },
+              ];
+
+              const totalSlots = Math.ceil(overviewItems.length / 3) * 3;
+              const numRows = Math.ceil(overviewItems.length / 3);
+
+              return (
+                <div className="grid grid-cols-3 border-t border-gray-100 mt-2 select-none">
+                  {Array.from({ length: totalSlots }).map((_, idx) => {
+                    const item = overviewItems[idx];
+                    const colIdx = idx % 3;
+                    const rowIdx = Math.floor(idx / 3);
+                    const isNotLastCol = colIdx < 2;
+                    const isNotLastRow = rowIdx < numRows - 1;
+
+                    const borderClasses = [
+                      isNotLastCol ? "border-r border-gray-100" : "",
+                      isNotLastRow ? "border-b border-gray-100" : "",
+                    ].filter(Boolean).join(" ");
+
+                    if (!item) {
+                      return <div key={`empty-${idx}`} className={`p-3 min-h-[58px] ${borderClasses}`} />;
+                    }
+
+                    const IconComponent = item.icon;
+
                     return (
-                      <>
-                        <span className="font-display font-medium text-[11px] xs:text-[12.5px] text-charcoal leading-none mt-0.5 truncate max-w-[95%]">
-                          {property.landArea}
+                      <div key={`${item.label}-${idx}`} className={`flex flex-col justify-start text-left p-3 ${borderClasses}`}>
+                        <div className="flex items-center gap-1.5">
+                          <IconComponent size={14} className="text-[#2563eb] shrink-0 stroke-[2.2]" />
+                          <span className="text-[9.5px] xs:text-[10px] font-bold text-[#59AD63] uppercase tracking-wider truncate">
+                            {item.label}
+                          </span>
+                        </div>
+                        <span className="text-[12px] xs:text-[13px] font-bold text-gray-900 leading-snug mt-1 truncate">
+                          {item.value}
                         </span>
-                        <span className="text-[8px] xs:text-[9px] font-medium text-slate/75 uppercase tracking-wider">
-                          {property.areaSqft ? "Land / Built" : "Land Area"}
-                        </span>
-                      </>
+                      </div>
                     );
-                  }
-                  const landArea = getLandAreaDetails(property.areaSqft, property.price, property.areaUnit || (property as any).area_unit);
-                  const parts = landArea.primary.split(" ");
-                  return (
-                    <>
-                      <span className="font-display font-medium text-[11px] xs:text-[12.5px] text-charcoal leading-none mt-0.5 truncate max-w-[95%]">
-                        {parts[0]}
-                      </span>
-                      <span className="text-[8px] xs:text-[9px] font-medium text-slate/75 uppercase tracking-wider">
-                        {parts.slice(1).join(" ") || "sq.ft"}
-                      </span>
-                    </>
-                  );
-                })()}
-              </div>
-              {/* Type */}
-              <div className="flex flex-col items-center justify-center text-center gap-1">
-                <Building size={16.5} className="text-forest/85" />
-                <span className="font-display font-medium text-[11px] xs:text-[12.5px] text-charcoal leading-none mt-0.5 truncate max-w-[95%]">
-                  {property.propertyType === "Plot / Land" ? "Land" : property.propertyType === "Independent House / Villa" ? "House" : property.propertyType}
-                </span>
-                <span className="text-[8px] xs:text-[9px] font-medium text-slate/75 uppercase tracking-wider">Type</span>
-              </div>
-            </div>
-
-            {/* Quick Specs: Furnishing & Age (Mobile) */}
-            {(property.furnishing || property.propertyAge) && (
-              <div className="flex items-center gap-2 mt-2 px-1 text-[11px] font-semibold text-charcoal">
-                {property.furnishing && (
-                  <span className="px-2.5 py-1 bg-white rounded-full border border-charcoal/8 text-slate-700 shadow-2xs">
-                    Furnishing: <strong className="text-charcoal font-bold">{property.furnishing}</strong>
-                  </span>
-                )}
-                {property.propertyAge && (
-                  <span className="px-2.5 py-1 bg-white rounded-full border border-charcoal/8 text-slate-700 shadow-2xs">
-                    Age: <strong className="text-charcoal font-bold">{property.propertyAge}</strong>
-                  </span>
-                )}
-              </div>
-            )}
+                  })}
+                </div>
+              );
+            })()}
           </div>
 
         {property.isMasked ? (

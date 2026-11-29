@@ -764,25 +764,25 @@ export default function DesktopPropertyDetailsView({
                       </div>
                     </div>
 
-                    {/* 3. Garages / Furnishing */}
+                    {/* 3. Built-up / Building Area */}
                     <div className="flex items-center gap-2.5 p-2 rounded-xl bg-gray-50 border border-gray-100">
                       <div className="p-2 rounded-lg bg-white shrink-0 text-blue-600 shadow-xs">
-                        <ShieldCheck className="w-4 h-4" />
+                        <Maximize className="w-4 h-4" />
                       </div>
                       <div>
-                        <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Furnishing</span>
-                        <span className="text-xs font-extrabold text-gray-900">{property.furnishing || "Unfurnished"}</span>
+                        <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">{property.buildingArea ? "Building Area" : "Super Built-up"}</span>
+                        <span className="text-xs font-extrabold text-gray-900">{property.buildingArea || landArea.primary}</span>
                       </div>
                     </div>
 
-                    {/* 4. Bedrooms */}
+                    {/* 4. Land Area */}
                     <div className="flex items-center gap-2.5 p-2 rounded-xl bg-gray-50 border border-gray-100">
                       <div className="p-2 rounded-lg bg-white shrink-0 text-blue-600 shadow-xs">
-                        <BedDouble className="w-4 h-4" />
+                        <Maximize className="w-4 h-4" />
                       </div>
                       <div>
-                        <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Bedrooms</span>
-                        <span className="text-xs font-extrabold text-gray-900">{property.bedrooms || 0} Rooms</span>
+                        <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Land Area</span>
+                        <span className="text-xs font-extrabold text-gray-900">{property.landArea || landArea.primary}</span>
                       </div>
                     </div>
 
@@ -797,14 +797,14 @@ export default function DesktopPropertyDetailsView({
                       </div>
                     </div>
 
-                    {/* 6. Built-up / Building Area */}
+                    {/* 6. Bedrooms */}
                     <div className="flex items-center gap-2.5 p-2 rounded-xl bg-gray-50 border border-gray-100">
                       <div className="p-2 rounded-lg bg-white shrink-0 text-blue-600 shadow-xs">
-                        <Maximize className="w-4 h-4" />
+                        <BedDouble className="w-4 h-4" />
                       </div>
                       <div>
-                        <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">{property.buildingArea ? "Building Area" : "Super Built-up"}</span>
-                        <span className="text-xs font-extrabold text-gray-900">{property.buildingArea || landArea.primary}</span>
+                        <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Bedrooms</span>
+                        <span className="text-xs font-extrabold text-gray-900">{property.bedrooms || 0} Rooms</span>
                       </div>
                     </div>
 
@@ -819,14 +819,14 @@ export default function DesktopPropertyDetailsView({
                       </div>
                     </div>
 
-                    {/* 8. Carpet Area / Land Area */}
+                    {/* 8. Garages / Furnishing */}
                     <div className="flex items-center gap-2.5 p-2 rounded-xl bg-gray-50 border border-gray-100">
                       <div className="p-2 rounded-lg bg-white shrink-0 text-blue-600 shadow-xs">
-                        <Maximize className="w-4 h-4" />
+                        <ShieldCheck className="w-4 h-4" />
                       </div>
                       <div>
-                        <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">{property.landArea ? "Land Area" : "Carpet Area"}</span>
-                        <span className="text-xs font-extrabold text-gray-900">{property.landArea || landArea.primary}</span>
+                        <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Furnishing</span>
+                        <span className="text-xs font-extrabold text-gray-900">{property.furnishing || "Unfurnished"}</span>
                       </div>
                     </div>
                   </>
