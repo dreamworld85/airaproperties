@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Heart, Star, MapPin } from "lucide-react";
 import { ApiProperty, mediaUrl, thumbnailUrl, api } from "@/lib/api";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { useBrand } from "@/lib/BrandContext";
 
@@ -48,6 +48,7 @@ export default function PropertyListCard({
   index?: number;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, token } = useAuth();
   const { propertyLoadingIconUrl } = useBrand();
   const [saved, setSaved] = useState(property.isSaved || false);
@@ -146,7 +147,8 @@ export default function PropertyListCard({
           localStorage.setItem("pending_deep_link", `/property/${property.id}`);
           navigate("/login", { state: { from: `/property/${property.id}` } });
         } else {
-          navigate(isOwner ? `/my-properties/${property.id}` : `/property/${property.id}`);
+          const isManageView = location.pathname.startsWith("/profile") || location.pathname.startsWith("/my-properties");
+          navigate(isOwner && isManageView ? `/my-properties/${property.id}` : `/property/${property.id}`);
         }
       }}
       className="group bg-white p-2.5 flex flex-row items-center gap-3 hover:shadow-md cursor-pointer select-none w-full text-left border"

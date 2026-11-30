@@ -36,7 +36,7 @@ export default function FeaturedPropertyCard({ property }: { property: ApiProper
           localStorage.setItem("pending_deep_link", `/property/${property.id}`);
           navigate("/login", { state: { from: `/property/${property.id}` } });
         } else {
-          navigate(isOwner ? `/my-properties/${property.id}` : `/property/${property.id}`);
+          navigate(`/property/${property.id}`);
         }
       }}
       className="relative w-full aspect-[16/10] rounded-[16px] overflow-hidden group hover:scale-[1.01] active:scale-[0.99] transition-all duration-300 shadow-md text-left cursor-pointer border border-charcoal/5 bg-slate-100 select-none"
