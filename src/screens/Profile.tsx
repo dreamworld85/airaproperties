@@ -565,39 +565,51 @@ export default function Profile() {
   // MOBILE LAYOUT (< 1000px)
   return (
     <div className="min-h-screen pb-28 bg-cream text-left">
-      <header className="px-4 pt-6 pb-5 flex items-center gap-4 bg-white border-b border-charcoal/5">
-        {user?.avatarUrl ? (
-          <img 
-            src={mediaUrl(user.avatarUrl)} 
-            alt="Profile" 
-            className="w-16 h-16 rounded-full object-cover border border-charcoal/10 shadow-md"
-          />
-        ) : (
-          <div className="w-16 h-16 rounded-full bg-[#1F4C6B] text-white flex items-center justify-center text-xl font-bold border border-charcoal/10 shadow-md select-none uppercase">
-            {(user?.name || "U").charAt(0)}
-          </div>
-        )}
-        <div className="flex-1 min-w-0">
-          <p className="font-display font-bold text-lg text-ink truncate">{user?.name || "Your Name"}</p>
-          <p className="text-xs text-slate mt-0.5 truncate">{user?.phone || user?.email}</p>
-          <div className="flex gap-2 items-center mt-1.5 flex-wrap">
-            <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-600/10 px-2 py-0.5 rounded-full uppercase tracking-wider">
-              {user?.role?.toLowerCase() === "user" || user?.role?.toLowerCase() === "buyer" ? "Buyer" : user?.role || "Buyer"}
-            </span>
-            {user?.subscriptionStatus === "active" && (
-              <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-600/10 px-2 py-0.5 rounded-full uppercase tracking-wider">
-                Active Plan
+      <header 
+        className="px-4 text-white shadow-xs"
+        style={{
+          display: "block",
+          paddingTop: "15px",
+          paddingBottom: "15px",
+          background: "rgb(96 169 99 / var(--tw-text-opacity, 1))",
+          marginBottom: "10px",
+          color: "#fff",
+        }}
+      >
+        <div className="flex items-center gap-4">
+          {user?.avatarUrl ? (
+            <img 
+              src={mediaUrl(user.avatarUrl)} 
+              alt="Profile" 
+              className="w-16 h-16 rounded-full object-cover border-2 border-white/50 shadow-md shrink-0"
+            />
+          ) : (
+            <div className="w-16 h-16 rounded-full bg-white/20 text-white flex items-center justify-center text-xl font-bold border-2 border-white/50 shadow-md select-none uppercase shrink-0">
+              {(user?.name || "U").charAt(0)}
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <p className="font-display font-bold text-lg text-white truncate">{user?.name || "Your Name"}</p>
+            <p className="text-xs text-white/90 mt-0.5 truncate">{user?.phone || user?.email}</p>
+            <div className="flex gap-2 items-center mt-1.5 flex-wrap">
+              <span className="text-[9px] font-bold text-emerald-900 bg-white/95 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                {user?.role?.toLowerCase() === "user" || user?.role?.toLowerCase() === "buyer" ? "Buyer" : user?.role || "Buyer"}
               </span>
+              {user?.subscriptionStatus === "active" && (
+                <span className="text-[9px] font-bold text-emerald-900 bg-white/95 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                  Active Plan
+                </span>
+              )}
+            </div>
+            {isAgency && agencySlug && (
+              <button
+                onClick={() => navigate(`/${agencySlug}`)}
+                className="flex items-center gap-1 text-[11px] font-bold text-white hover:underline mt-1.5 cursor-pointer"
+              >
+                <ExternalLink size={12} className="text-white" /> View Public Agency Page
+              </button>
             )}
           </div>
-          {isAgency && agencySlug && (
-            <button
-              onClick={() => navigate(`/${agencySlug}`)}
-              className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline mt-1.5 cursor-pointer"
-            >
-              <ExternalLink size={12} /> View Public Agency Page
-            </button>
-          )}
         </div>
       </header>
 
