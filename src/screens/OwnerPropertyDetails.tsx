@@ -763,16 +763,18 @@ export default function OwnerPropertyDetails() {
                           </div>
                         </div>
 
-                        {/* 8. Possession */}
-                        <div className="p-3.5 rounded-2xl bg-gray-50/80 border border-gray-100 flex items-center gap-3">
-                          <div className="p-2 bg-white rounded-xl text-emerald-600 shadow-2xs">
-                            <CheckCircle2 size={18} />
+                        {/* Land Type */}
+                        {property.landType && (
+                          <div className="p-3.5 rounded-2xl bg-gray-50/80 border border-gray-100 flex items-center gap-3">
+                            <div className="p-2 bg-white rounded-xl text-emerald-600 shadow-2xs">
+                              <Layers size={18} />
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Land Type</span>
+                              <span className="text-xs font-extrabold text-gray-900 truncate block">{property.landType}</span>
+                            </div>
                           </div>
-                          <div>
-                            <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Possession</span>
-                            <span className="text-xs font-extrabold text-gray-900 truncate block">{property.propertyAge || "Immediate"}</span>
-                          </div>
-                        </div>
+                        )}
                       </>
                     ) : (
                       <>
@@ -832,7 +834,7 @@ export default function OwnerPropertyDetails() {
                           </div>
                           <div>
                             <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Facing</span>
-                            <span className="text-xs font-extrabold text-gray-900">{property.facing || "N/A"}</span>
+                            <span className="text-xs font-extrabold text-gray-900">{property.facing || "Road Facing"}</span>
                           </div>
                         </div>
 

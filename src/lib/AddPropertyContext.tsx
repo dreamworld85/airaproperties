@@ -24,6 +24,7 @@ export interface NewPropertyForm {
   bathrooms: string;
   furnishing: string;
   facing: string;
+  landType?: string;
   propertyAge: string;
   description: string;
   contactPhone: string;
@@ -80,6 +81,7 @@ const initialForm: NewPropertyForm = {
   bathrooms: "",
   furnishing: "",
   facing: "",
+  landType: "",
   propertyAge: "",
   description: "",
   contactPhone: "",
@@ -217,6 +219,7 @@ export function AddPropertyProvider({ children }: { children: ReactNode }) {
         return property.furnishing || "Unfurnished";
       })(),
       facing: property.facing || "",
+      landType: property.landType || (property as any).land_type || "",
       propertyAge: property.propertyAge || "",
       description: property.description || "",
       contactPhone: property.contactNumber || "",

@@ -105,6 +105,7 @@ export interface ApiProperty {
   bathrooms: number;
   furnishing: string | null;
   facing: string | null;
+  landType?: string | null;
   propertyAge: string | null;
   description: string | null;
   listingRole: "Owner" | "Broker" | "Agency";

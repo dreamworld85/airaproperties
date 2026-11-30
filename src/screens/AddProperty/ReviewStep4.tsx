@@ -46,6 +46,8 @@ export default function ReviewStep4() {
       [isLand ? "Land Area" : "Building Area", `${form.buildingArea || form.carpetArea || form.areaSqft} ${form.areaUnit || (isLand ? "Cents" : "sq.ft.")}`]
     ] as [string, string][] : []),
     ...(!isLand && form.landArea ? ([["Land Area", form.landArea]] as [string, string][]) : []),
+    ...(form.landType ? ([["Land Type", form.landType]] as [string, string][]) : []),
+    ...(form.facing ? ([["Facing", form.facing]] as [string, string][]) : []),
     ["Location", [form.address || form.mapAddress, form.district, form.state || "Kerala"].filter(Boolean).join(", ")],
     ...(!isLand
       ? ([
@@ -152,6 +154,8 @@ export default function ReviewStep4() {
       fd.append("bathrooms", String(cleanBaths));
       fd.append("furnishing", form.furnishing || "Unfurnished");
       fd.append("propertyAge", form.propertyAge || "");
+      fd.append("facing", form.facing || "Road Facing");
+      if (form.landType) fd.append("landType", form.landType);
       if (form.description) fd.append("description", form.description);
       if (form.role) fd.append("listingRole", form.role);
       if (form.youtubeUrl) fd.append("youtubeUrl", form.youtubeUrl);

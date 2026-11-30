@@ -135,6 +135,15 @@ export default function DetailsStep1() {
 
   const isRent = form.purpose === "For Rent" || form.purpose === "For Lease" || form.purpose === "Paying Guest";
   const activeTypes = getAvailableTypes(form.propertyCategory, isRent);
+  const isLandOrFarmhouse = Boolean(
+    form.propertyType &&
+    (form.propertyType === "Plot / Land" ||
+     form.propertyType === "Land" ||
+     form.propertyType === "Farmhouse" ||
+     form.propertyType.toLowerCase().includes("land") ||
+     form.propertyType.toLowerCase().includes("plot") ||
+     form.propertyType.toLowerCase().includes("farmhouse"))
+  );
 
   function handlePurposeChange(val: string) {
     const nextRent = val === "For Rent" || val === "For Lease" || val === "Paying Guest";
@@ -291,9 +300,17 @@ export default function DetailsStep1() {
                   type="button"
                   onClick={() => {
                     const isApplicable = shouldShowFurnishingAndAge(type);
+                    const isNextLandOrFarmhouse = 
+                      type === "Plot / Land" || 
+                      type === "Land" || 
+                      type === "Farmhouse" || 
+                      type.toLowerCase().includes("land") || 
+                      type.toLowerCase().includes("plot") || 
+                      type.toLowerCase().includes("farmhouse");
                     update({
                       propertyType: type,
-                      ...(!isApplicable ? { furnishing: "", propertyAge: "" } : {})
+                      ...(!isApplicable ? { furnishing: "", propertyAge: "" } : {}),
+                      ...(!isNextLandOrFarmhouse ? { landType: "" } : {})
                     });
                   }}
                   className={`py-2 px-5 rounded-full border text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-95 select-none ${
@@ -318,6 +335,45 @@ export default function DetailsStep1() {
             )}
           </div>
         </div>
+
+        {/* Section: Land Type (Shown if Plot / Land, Land, or Farmhouse is selected) */}
+        {isLandOrFarmhouse && (
+          <div className="flex flex-col gap-2 pt-0.5 animate-fade-in">
+            <span className="text-sm font-bold text-[#091F40]">Land Type</span>
+            <div className="flex items-center gap-7 pt-0.5">
+              {["Land", "Paddy", "Both"].map((type) => {
+                const checked = form.landType === type;
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => update({ landType: checked ? "" : type })}
+                    className="flex items-center gap-2 cursor-pointer select-none group text-left"
+                  >
+                    <div
+                      className={`w-[18px] h-[18px] rounded-full border-2 transition-all flex items-center justify-center shrink-0 ${
+                        checked
+                          ? "border-[#59AD63]"
+                          : "border-slate-300 bg-white group-hover:border-[#59AD63]"
+                      }`}
+                    >
+                      {checked && (
+                        <div className="w-2.5 h-2.5 rounded-full bg-[#59AD63]" />
+                      )}
+                    </div>
+                    <span
+                      className={`text-[13px] font-semibold transition-colors ${
+                        checked ? "text-[#091F40] font-bold" : "text-charcoal"
+                      }`}
+                    >
+                      {type}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Section 3.1: Furnishing (Enabled for House, Villa, Apartment, Builder Floor, Hotels/Resorts) */}
         {shouldShowFurnishingAndAge(form.propertyType) && (
@@ -414,6 +470,40 @@ export default function DetailsStep1() {
             </div>
           </div>
         )}
+
+        {/* Section: Facing Direction (Shown for all types of properties) */}
+        <div className="flex flex-col gap-2.5 pt-1">
+          <span className="text-sm font-bold text-[#091F40]">Facing</span>
+          <div className="flex flex-wrap gap-2.5">
+            {[
+              "East",
+              "West",
+              "North",
+              "South",
+              "North-East",
+              "North-West",
+              "South-East",
+              "South-West",
+              "Road Facing",
+            ].map((dir) => {
+              const active = form.facing === dir;
+              return (
+                <button
+                  key={dir}
+                  type="button"
+                  onClick={() => update({ facing: active ? "" : dir })}
+                  className={`py-2 px-5 rounded-full border text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-95 select-none ${
+                    active
+                      ? "bg-[#59AD63]/10 border-[#59AD63] text-[#59AD63]"
+                      : "bg-white border-[#59AD63]/30 text-slate hover:border-slate-400"
+                  }`}
+                >
+                  {dir}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Section 4: Contact Details */}
         <div className="flex flex-col gap-2.5">

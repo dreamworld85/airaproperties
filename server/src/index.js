@@ -883,6 +883,11 @@ async function checkDbMigration() {
       await pool.query("ALTER TABLE properties ADD COLUMN building_area VARCHAR(100) NULL");
     }
 
+    if (!propColNames.includes("land_type")) {
+      console.log("Adding land_type column to properties...");
+      await pool.query("ALTER TABLE properties ADD COLUMN land_type VARCHAR(50) NULL");
+    }
+
     // Ensure 'Sold' is in status ENUM of properties table and migrate any blank status to 'Sold'
     try {
       await pool.query("ALTER TABLE properties MODIFY COLUMN status ENUM('Draft','Pending','Active','Inactive','Rejected','Sold') DEFAULT 'Pending'");

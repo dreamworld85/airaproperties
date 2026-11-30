@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
-import { Heart, Share2, Flag, Phone, MessageCircle, ChevronLeft, ChevronRight, MapPin, X, Star, Maximize, BedDouble, Bath, Compass, Eye, Download, Play, Shield, Award, Calendar, Check, Building, Building2, Scan, ShieldCheck, Users, CheckCircle2, Tag, Image as ImageIcon, Coins, Zap, Copy, Link2 } from "lucide-react";
+import { Heart, Share2, Flag, Phone, MessageCircle, ChevronLeft, ChevronRight, MapPin, X, Star, Maximize, BedDouble, Bath, Compass, Eye, Download, Play, Shield, Award, Calendar, Check, Building, Building2, Scan, ShieldCheck, Users, CheckCircle2, Tag, Image as ImageIcon, Coins, Zap, Copy, Link2, Layers } from "lucide-react";
 import { api, ApiPropertyDetail, mediaUrl, formatArea, getLandAreaDetails, parseYouTubeVideo } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
 import RoleBadge from "@/components/RoleBadge";
@@ -956,14 +956,15 @@ View Details: ${window.location.origin}/property/${property.id}`;
               const overviewItems: { icon: any; label: string; value: string }[] = isLand ? [
                 { icon: Building2, label: "ID", value: `#${property.id}` },
                 { icon: Building, label: "TYPE", value: property.propertyType || "Land" },
+                ...(property.landType ? [{ icon: Layers, label: "LAND TYPE", value: property.landType }] : []),
                 { icon: Scan, label: "LAND AREA", value: property.landArea || landAreaInfo.primary || "—" },
                 { icon: Tag, label: "TOTAL PRICE", value: formatPrice(property.price) },
                 { icon: ShieldCheck, label: "PURPOSE", value: property.purpose || "For Sale" },
                 { icon: Compass, label: "FACING", value: property.facing || "Road Facing" },
-                { icon: Calendar, label: "POSSESSION", value: property.propertyAge || "Immediate" },
               ] : [
                 { icon: Building2, label: "ID", value: `#${property.id}` },
                 { icon: Building, label: "TYPE", value: property.propertyType || "Property" },
+                ...(property.landType ? [{ icon: Layers, label: "LAND TYPE", value: property.landType }] : []),
                 { 
                   icon: Scan, 
                   label: "SUPER BUILT-UP", 
@@ -988,6 +989,7 @@ View Details: ${window.location.origin}/property/${property.id}`;
                   label: "BEDROOMS", 
                   value: property.bedrooms ? `${property.bedrooms} Rooms` : "—" 
                 },
+                { icon: Compass, label: "FACING", value: property.facing || "Road Facing" },
                 { 
                   icon: Calendar, 
                   label: "PROPERTY AGE", 

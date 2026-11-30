@@ -743,16 +743,18 @@ export default function DesktopPropertyDetailsView({
                       </div>
                     </div>
 
-                    {/* 8. Possession / Status */}
-                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-gray-50 border border-gray-100">
-                      <div className="p-2 rounded-lg bg-white shrink-0 text-emerald-600 shadow-xs">
-                        <CheckCircle2 className="w-4 h-4" />
+                    {/* Land Type */}
+                    {property.landType && (
+                      <div className="flex items-center gap-2.5 p-2 rounded-xl bg-gray-50 border border-gray-100">
+                        <div className="p-2 rounded-lg bg-white shrink-0 text-emerald-600 shadow-xs">
+                          <Layers className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Land Type</span>
+                          <span className="text-xs font-extrabold text-gray-900">{property.landType}</span>
+                        </div>
                       </div>
-                      <div>
-                        <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Possession</span>
-                        <span className="text-xs font-extrabold text-gray-900">{property.propertyAge || "Immediate"}</span>
-                      </div>
-                    </div>
+                    )}
                   </>
                 ) : (
                   <>
@@ -843,6 +845,30 @@ export default function DesktopPropertyDetailsView({
                         <span className="text-xs font-extrabold text-gray-900">{property.furnishing || "Unfurnished"}</span>
                       </div>
                     </div>
+
+                    {/* 9. Facing */}
+                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-gray-50 border border-gray-100">
+                      <div className="p-2 rounded-lg bg-white shrink-0 text-blue-600 shadow-xs">
+                        <Compass className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Facing</span>
+                        <span className="text-xs font-extrabold text-gray-900">{property.facing || "Road Facing"}</span>
+                      </div>
+                    </div>
+
+                    {/* 10. Land Type (if present) */}
+                    {property.landType && (
+                      <div className="flex items-center gap-2.5 p-2 rounded-xl bg-gray-50 border border-gray-100">
+                        <div className="p-2 rounded-lg bg-white shrink-0 text-blue-600 shadow-xs">
+                          <Layers className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold block">Land Type</span>
+                          <span className="text-xs font-extrabold text-gray-900">{property.landType}</span>
+                        </div>
+                      </div>
+                    )}
                   </>
                 )}
               </div>

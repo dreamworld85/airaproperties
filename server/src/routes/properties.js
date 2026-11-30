@@ -55,6 +55,7 @@ function toPublicProperty(row, media = [], isSaved = false) {
     bathrooms: row.bathrooms,
     furnishing: row.furnishing,
     facing: row.facing,
+    landType: row.land_type || null,
     propertyAge: row.property_age,
     description: row.description,
     listingRole: liveRole,
@@ -808,15 +809,17 @@ router.post("/", requireAuth, upload.any(), optimizeImages, async (req, res) => 
     const hasAreaUnit = existingColNames.includes("area_unit");
     const hasLandArea = existingColNames.includes("land_area");
     const hasBuildingArea = existingColNames.includes("building_area");
+    const hasLandType = existingColNames.includes("land_type");
     const areaUnitVal = req.body.areaUnit || (propertyType === "Land" || propertyType === "Plot / Land" ? "Cents" : "sq.ft.");
     const landAreaVal = req.body.landArea || req.body.land_area || null;
     const buildingAreaVal = req.body.buildingArea || req.body.building_area || null;
+    const landTypeVal = req.body.landType || req.body.land_type || null;
 
     let insertQuery = `INSERT INTO properties
         (owner_id, title, property_type, purpose, price, area_sqft, address, state, district,
          bedrooms, bathrooms, furnishing, facing, property_age, description, listing_role,
-         contact_number, whatsapp_number, owner_name, broker_name, agency_name, agency_logo_url, youtube_url, status, is_broker_personal_property, is_price_negotiable, latitude, longitude${hasAreaUnit ? ", area_unit" : ""}${hasLandArea ? ", land_area" : ""}${hasBuildingArea ? ", building_area" : ""})
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${hasAreaUnit ? ", ?" : ""}${hasLandArea ? ", ?" : ""}${hasBuildingArea ? ", ?" : ""})`;
+         contact_number, whatsapp_number, owner_name, broker_name, agency_name, agency_logo_url, youtube_url, status, is_broker_personal_property, is_price_negotiable, latitude, longitude${hasAreaUnit ? ", area_unit" : ""}${hasLandArea ? ", land_area" : ""}${hasBuildingArea ? ", building_area" : ""}${hasLandType ? ", land_type" : ""})
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${hasAreaUnit ? ", ?" : ""}${hasLandArea ? ", ?" : ""}${hasBuildingArea ? ", ?" : ""}${hasLandType ? ", ?" : ""})`;
 
     const cleanBedrooms = parseRoomCount(bedrooms);
     const cleanBathrooms = parseRoomCount(bathrooms);
@@ -845,6 +848,9 @@ router.post("/", requireAuth, upload.any(), optimizeImages, async (req, res) => 
     }
     if (hasBuildingArea) {
       insertParams.push(buildingAreaVal);
+    }
+    if (hasLandType) {
+      insertParams.push(landTypeVal);
     }
 
     const [result] = await conn.query(insertQuery, insertParams);
@@ -1094,9 +1100,11 @@ router.put("/:id", requireAuth, upload.any(), optimizeImages, async (req, res) =
     const hasAreaUnit = existingColNames.includes("area_unit");
     const hasLandArea = existingColNames.includes("land_area");
     const hasBuildingArea = existingColNames.includes("building_area");
+    const hasLandType = existingColNames.includes("land_type");
     const areaUnitVal = req.body.areaUnit || (propertyType === "Land" || propertyType === "Plot / Land" ? "Cents" : "sq.ft.");
     const landAreaVal = req.body.landArea !== undefined ? req.body.landArea : req.body.land_area;
     const buildingAreaVal = req.body.buildingArea !== undefined ? req.body.buildingArea : req.body.building_area;
+    const landTypeVal = req.body.landType !== undefined ? req.body.landType : req.body.land_type;
 
     // Status: if explicitly provided (e.g. "Active"), use it; if property was Pending or Draft, promote it to Active on update
     const statusVal = req.body.status || (rows[0].status === "Pending" || rows[0].status === "Draft" ? "Active" : rows[0].status);
@@ -1109,7 +1117,7 @@ router.put("/:id", requireAuth, upload.any(), optimizeImages, async (req, res) =
         title = ?, property_type = ?, purpose = ?, price = ?, area_sqft = ?, address = ?, state = ?, district = ?,
         bedrooms = ?, bathrooms = ?, furnishing = ?, facing = ?, property_age = ?, description = ?, listing_role = ?,
         contact_number = ?, whatsapp_number = ?, owner_name = ?, broker_name = ?, agency_name = ?, agency_logo_url = ?, youtube_url = ?, is_broker_personal_property = ?, is_price_negotiable = ?,
-        latitude = ?, longitude = ?, status = ?, updated_at = NOW()${hasAreaUnit ? ", area_unit = ?" : ""}${hasLandArea ? ", land_area = ?" : ""}${hasBuildingArea ? ", building_area = ?" : ""}
+        latitude = ?, longitude = ?, status = ?, updated_at = NOW()${hasAreaUnit ? ", area_unit = ?" : ""}${hasLandArea ? ", land_area = ?" : ""}${hasBuildingArea ? ", building_area = ?" : ""}${hasLandType ? ", land_type = ?" : ""}
        WHERE id = ?`;
 
     const updateParams = [
@@ -1134,6 +1142,9 @@ router.put("/:id", requireAuth, upload.any(), optimizeImages, async (req, res) =
     }
     if (hasBuildingArea) {
       updateParams.push(buildingAreaVal ? buildingAreaVal : null);
+    }
+    if (hasLandType) {
+      updateParams.push(landTypeVal ? landTypeVal : null);
     }
     updateParams.push(req.params.id);
 
