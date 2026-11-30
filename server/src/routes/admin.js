@@ -1023,6 +1023,83 @@ router.put("/properties/:id", upload.any(), optimizeImages, async (req, res) => 
       updates.push("building_area = ?");
       params.push(req.body.building_area || req.body.buildingArea || null);
     }
+    if (req.body.area_unit !== undefined || req.body.areaUnit !== undefined) {
+      updates.push("area_unit = ?");
+      params.push(req.body.area_unit || req.body.areaUnit || null);
+    }
+    if (req.body.land_type !== undefined || req.body.landType !== undefined) {
+      updates.push("land_type = ?");
+      params.push(req.body.land_type || req.body.landType || null);
+    }
+    if (req.body.bedrooms !== undefined) {
+      const b = parseInt(req.body.bedrooms, 10);
+      updates.push("bedrooms = ?");
+      params.push(isNaN(b) ? 0 : b);
+    }
+    if (req.body.bathrooms !== undefined) {
+      const b = parseInt(req.body.bathrooms, 10);
+      updates.push("bathrooms = ?");
+      params.push(isNaN(b) ? 0 : b);
+    }
+    if (req.body.furnishing !== undefined) {
+      updates.push("furnishing = ?");
+      params.push(req.body.furnishing || null);
+    }
+    if (req.body.facing !== undefined) {
+      updates.push("facing = ?");
+      params.push(req.body.facing || null);
+    }
+    if (req.body.property_age !== undefined || req.body.propertyAge !== undefined) {
+      updates.push("property_age = ?");
+      params.push(req.body.property_age || req.body.propertyAge || null);
+    }
+    if (req.body.is_price_negotiable !== undefined) {
+      const isNeg = req.body.is_price_negotiable === "1" || req.body.is_price_negotiable === 1 || req.body.is_price_negotiable === true || req.body.is_price_negotiable === "true" ? 1 : 0;
+      updates.push("is_price_negotiable = ?");
+      params.push(isNeg);
+    }
+    if (req.body.listing_role !== undefined) {
+      updates.push("listing_role = ?");
+      params.push(req.body.listing_role || "Owner");
+    }
+    if (req.body.owner_name !== undefined) {
+      updates.push("owner_name = ?");
+      params.push(req.body.owner_name || null);
+    }
+    if (req.body.broker_name !== undefined) {
+      updates.push("broker_name = ?");
+      params.push(req.body.broker_name || null);
+    }
+    if (req.body.agency_name !== undefined) {
+      updates.push("agency_name = ?");
+      params.push(req.body.agency_name || null);
+    }
+    if (req.body.contact_number !== undefined) {
+      updates.push("contact_number = ?");
+      params.push(req.body.contact_number || null);
+    }
+    if (req.body.whatsapp_number !== undefined) {
+      updates.push("whatsapp_number = ?");
+      params.push(req.body.whatsapp_number || null);
+    }
+    if (req.body.use_admin_contact !== undefined) {
+      const useAdmin = req.body.use_admin_contact === "1" || req.body.use_admin_contact === 1 || req.body.use_admin_contact === true || req.body.use_admin_contact === "true" ? 1 : 0;
+      updates.push("use_admin_contact = ?");
+      params.push(useAdmin);
+    }
+    if (req.body.latitude !== undefined) {
+      updates.push("latitude = ?");
+      params.push(req.body.latitude ? Number(req.body.latitude) : null);
+    }
+    if (req.body.longitude !== undefined) {
+      updates.push("longitude = ?");
+      params.push(req.body.longitude ? Number(req.body.longitude) : null);
+    }
+    if (req.body.is_featured !== undefined) {
+      const isFeat = req.body.is_featured === "1" || req.body.is_featured === 1 || req.body.is_featured === true || req.body.is_featured === "true" ? 1 : 0;
+      updates.push("is_featured = ?");
+      params.push(isFeat);
+    }
 
     if (updates.length > 0) {
       params.push(id);

@@ -36,7 +36,16 @@ import {
   ShoppingBag,
   Store,
   RefreshCw,
-  Users
+  Users,
+  Compass,
+  Layers,
+  ShieldCheck,
+  Clock,
+  User,
+  Mail,
+  Sliders,
+  CheckSquare,
+  Square
 } from "lucide-react";
 import { adminApi, AdminProperty, AdminPropertyLead } from "@/lib/adminApi";
 import { mediaUrl, api, ApiPropertyType, getApiUrl } from "@/lib/api";
@@ -61,6 +70,56 @@ const propertyTypes = [
   "Commercial Space",
   "Builder Floor",
   "Farmhouse"
+];
+
+const KERALA_DISTRICTS = [
+  "Thiruvananthapuram",
+  "Kollam",
+  "Pathanamthitta",
+  "Alappuzha",
+  "Kottayam",
+  "Idukki",
+  "Ernakulam",
+  "Thrissur",
+  "Palakkad",
+  "Malappuram",
+  "Kozhikode",
+  "Wayanad",
+  "Kannur",
+  "Kasaragod"
+];
+
+const FACING_OPTIONS = [
+  "Road Facing",
+  "East",
+  "West",
+  "North",
+  "South",
+  "North-East",
+  "North-West",
+  "South-East",
+  "South-West"
+];
+
+const FURNISHING_OPTIONS = [
+  "Unfurnished",
+  "Semi-Furnished",
+  "Fully Furnished"
+];
+
+const LAND_TYPE_OPTIONS = ["Land", "Paddy", "Both"];
+
+const AREA_UNIT_OPTIONS = ["Cents", "sq.ft.", "Acres", "Ground", "Guntha"];
+
+const LISTING_ROLE_OPTIONS = ["Owner", "Broker", "Agency", "Builder"];
+
+const PROPERTY_AGE_OPTIONS = [
+  "New",
+  "Under Construction",
+  "1-2 Years",
+  "3-5 Years",
+  "5-10 Years",
+  "10+ Years"
 ];
 
 // Helper to convert an image URL into a Blob (handles CORS or canvas fallback)
@@ -173,19 +232,39 @@ export default function PropertyList() {
   const [copiedMarketplaceField, setCopiedMarketplaceField] = useState<string | null>(null);
   const [showFeedGuide, setShowFeedGuide] = useState(false);
 
-  // Edit Property Modal State (Admin editing images, youtube_url, status & details)
+  // Edit Property Modal State (Admin editing all details, images, youtube_url, status & specs)
   const [allPropertyTypes, setAllPropertyTypes] = useState<string[]>(propertyTypes);
   const [editPropertyItem, setEditPropertyItem] = useState<AdminProperty | null>(null);
+  const [fullPropertyData, setFullPropertyData] = useState<any | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editPrice, setEditPrice] = useState("");
+  const [editIsPriceNegotiable, setEditIsPriceNegotiable] = useState(false);
   const [editPropertyType, setEditPropertyType] = useState("House");
   const [editPurpose, setEditPurpose] = useState("For Sale");
   const [editAreaSqft, setEditAreaSqft] = useState("");
+  const [editLandArea, setEditLandArea] = useState("");
+  const [editAreaUnit, setEditAreaUnit] = useState("Cents");
+  const [editBuildingArea, setEditBuildingArea] = useState("");
+  const [editLandType, setEditLandType] = useState("");
+  const [editBedrooms, setEditBedrooms] = useState("");
+  const [editBathrooms, setEditBathrooms] = useState("");
+  const [editFurnishing, setEditFurnishing] = useState("");
+  const [editFacing, setEditFacing] = useState("Road Facing");
+  const [editPropertyAge, setEditPropertyAge] = useState("");
   const [editAddress, setEditAddress] = useState("");
   const [editDistrict, setEditDistrict] = useState("");
+  const [editState, setEditState] = useState("Kerala");
+  const [editLatitude, setEditLatitude] = useState("");
+  const [editLongitude, setEditLongitude] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editYoutubeUrl, setEditYoutubeUrl] = useState("");
   const [editStatus, setEditStatus] = useState("Active");
+  const [editListingRole, setEditListingRole] = useState("Owner");
+  const [editOwnerName, setEditOwnerName] = useState("");
+  const [editContactNumber, setEditContactNumber] = useState("");
+  const [editWhatsappNumber, setEditWhatsappNumber] = useState("");
+  const [editUseAdminContact, setEditUseAdminContact] = useState(false);
+  const [editIsFeatured, setEditIsFeatured] = useState(false);
   const [existingMedia, setExistingMedia] = useState<{ id: number; url: string; media_type?: string }[]>([]);
   const [deletedMediaIds, setDeletedMediaIds] = useState<number[]>([]);
   const [newImageFiles, setNewImageFiles] = useState<File[]>([]);
@@ -333,16 +412,36 @@ export default function PropertyList() {
   async function openEditModal(p: AdminProperty) {
     setActiveMenuId(null);
     setEditPropertyItem(p);
+    setFullPropertyData(p);
     setEditTitle(p.title || "");
     setEditPrice(String(p.price || ""));
+    setEditIsPriceNegotiable(Boolean((p as any).is_price_negotiable));
     setEditPropertyType(p.property_type || p.propertyType || "House");
     setEditPurpose(p.purpose || "For Sale");
     setEditAreaSqft(String(p.area_sqft || p.areaSqft || ""));
+    setEditLandArea((p as any).land_area || (p as any).landArea || "");
+    setEditAreaUnit((p as any).area_unit || (p as any).areaUnit || "Cents");
+    setEditBuildingArea((p as any).building_area || (p as any).buildingArea || "");
+    setEditLandType((p as any).land_type || (p as any).landType || "");
+    setEditBedrooms(p.bedrooms !== undefined && p.bedrooms !== null ? String(p.bedrooms) : "");
+    setEditBathrooms(p.bathrooms !== undefined && p.bathrooms !== null ? String(p.bathrooms) : "");
+    setEditFurnishing(p.furnishing || "");
+    setEditFacing(p.facing || "Road Facing");
+    setEditPropertyAge((p as any).property_age || (p as any).propertyAge || "");
     setEditAddress(p.address || "");
     setEditDistrict(p.district || "");
+    setEditState(p.state || "Kerala");
+    setEditLatitude((p as any).latitude ? String((p as any).latitude) : "");
+    setEditLongitude((p as any).longitude ? String((p as any).longitude) : "");
     setEditDescription((p as any).description || "");
     setEditYoutubeUrl((p as any).youtube_url || (p as any).youtubeUrl || "");
     setEditStatus(p.status || "Active");
+    setEditListingRole(p.listing_role || (p as any).user_role || "Owner");
+    setEditOwnerName((p as any).owner_name || (p as any).broker_name || (p as any).agency_name || p.uploader_name || "");
+    setEditContactNumber(p.contact_number || p.uploader_phone || "");
+    setEditWhatsappNumber(p.whatsapp_number || (p as any).uploader_whatsapp || "");
+    setEditUseAdminContact(Boolean((p as any).use_admin_contact));
+    setEditIsFeatured(Boolean((p as any).is_featured));
     setDeletedMediaIds([]);
     setNewImageFiles([]);
     setNewImagePreviews([]);
@@ -350,15 +449,41 @@ export default function PropertyList() {
     setIsLoadingEditDetails(true);
     try {
       const full = await adminApi.getProperty(p.id);
+      setFullPropertyData(full);
       if (full.media && Array.isArray(full.media)) {
         setExistingMedia(full.media);
       } else if (p.images) {
         setExistingMedia(p.images.map((url, i) => ({ id: i + 1, url })));
       }
+      if (full.title) setEditTitle(full.title);
+      if (full.price !== undefined) setEditPrice(String(full.price));
+      if (full.is_price_negotiable !== undefined) setEditIsPriceNegotiable(Boolean(full.is_price_negotiable));
+      if (full.property_type) setEditPropertyType(full.property_type);
+      if (full.purpose) setEditPurpose(full.purpose);
       if (full.youtube_url) setEditYoutubeUrl(full.youtube_url);
       if (full.description) setEditDescription(full.description);
-      if (full.area_sqft) setEditAreaSqft(String(full.area_sqft));
+      if (full.area_sqft !== undefined) setEditAreaSqft(String(full.area_sqft));
       if (full.status) setEditStatus(full.status);
+      if (full.address) setEditAddress(full.address);
+      if (full.district) setEditDistrict(full.district);
+      if (full.state) setEditState(full.state);
+      if (full.bedrooms !== undefined) setEditBedrooms(String(full.bedrooms));
+      if (full.bathrooms !== undefined) setEditBathrooms(String(full.bathrooms));
+      if (full.furnishing) setEditFurnishing(full.furnishing);
+      if (full.facing) setEditFacing(full.facing);
+      if (full.property_age) setEditPropertyAge(full.property_age);
+      if (full.land_type) setEditLandType(full.land_type);
+      if (full.land_area) setEditLandArea(full.land_area);
+      if (full.area_unit) setEditAreaUnit(full.area_unit);
+      if (full.building_area) setEditBuildingArea(full.building_area);
+      if (full.listing_role) setEditListingRole(full.listing_role);
+      if (full.owner_name) setEditOwnerName(full.owner_name);
+      if (full.contact_number) setEditContactNumber(full.contact_number);
+      if (full.whatsapp_number) setEditWhatsappNumber(full.whatsapp_number);
+      if (full.use_admin_contact !== undefined) setEditUseAdminContact(Boolean(full.use_admin_contact));
+      if (full.latitude) setEditLatitude(String(full.latitude));
+      if (full.longitude) setEditLongitude(String(full.longitude));
+      if (full.is_featured !== undefined) setEditIsFeatured(Boolean(full.is_featured));
     } catch {
       if (p.images) {
         setExistingMedia(p.images.map((url, i) => ({ id: i + 1, url })));
@@ -398,11 +523,30 @@ export default function PropertyList() {
       const formData = new FormData();
       formData.append("title", editTitle);
       formData.append("price", editPrice);
+      formData.append("is_price_negotiable", editIsPriceNegotiable ? "1" : "0");
       formData.append("property_type", editPropertyType);
       formData.append("purpose", editPurpose);
       formData.append("area_sqft", editAreaSqft);
+      formData.append("land_area", editLandArea);
+      formData.append("area_unit", editAreaUnit);
+      formData.append("building_area", editBuildingArea);
+      formData.append("land_type", editLandType);
+      formData.append("bedrooms", editBedrooms);
+      formData.append("bathrooms", editBathrooms);
+      formData.append("furnishing", editFurnishing);
+      formData.append("facing", editFacing);
+      formData.append("property_age", editPropertyAge);
       formData.append("address", editAddress);
       formData.append("district", editDistrict);
+      formData.append("state", editState);
+      formData.append("latitude", editLatitude);
+      formData.append("longitude", editLongitude);
+      formData.append("listing_role", editListingRole);
+      formData.append("owner_name", editOwnerName);
+      formData.append("contact_number", editContactNumber);
+      formData.append("whatsapp_number", editWhatsappNumber);
+      formData.append("use_admin_contact", editUseAdminContact ? "1" : "0");
+      formData.append("is_featured", editIsFeatured ? "1" : "0");
       formData.append("description", editDescription);
       formData.append("youtube_url", editYoutubeUrl);
       formData.append("status", editStatus);
@@ -1050,36 +1194,71 @@ export default function PropertyList() {
                             )}
                           </Link>
                           <div className="min-w-0">
-                            <Link
-                              to={`/property/${p.id}`}
-                              className="font-bold text-slate-900 text-xs sm:text-sm hover:text-emerald-600 transition-colors block truncate"
-                            >
-                              {p.title}
-                            </Link>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-slate-900 text-white font-mono">
+                                #{p.id}
+                              </span>
+                              <Link
+                                to={`/property/${p.id}`}
+                                className="font-bold text-slate-900 text-xs sm:text-sm hover:text-emerald-600 transition-colors truncate"
+                              >
+                                {p.title}
+                              </Link>
+                              {p.is_featured ? (
+                                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-500 text-white">
+                                  Featured
+                                </span>
+                              ) : null}
+                            </div>
                             <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-1 truncate">
                               <MapPin size={12} className="shrink-0 text-slate-400" />
                               <span className="truncate">{locationDisplay}</span>
                             </div>
-                            {/* Specs micro-badges */}
-                            {(p.bedrooms || p.bathrooms || p.area_sqft || p.areaSqft) && (
-                              <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-1 font-medium">
-                                {p.bedrooms ? (
-                                  <span className="flex items-center gap-0.5">
-                                    <BedDouble size={11} /> {p.bedrooms}
-                                  </span>
-                                ) : null}
-                                {p.bathrooms ? (
-                                  <span className="flex items-center gap-0.5">
-                                    <Bath size={11} /> {p.bathrooms}
-                                  </span>
-                                ) : null}
-                                {p.area_sqft || p.areaSqft ? (
-                                  <span className="flex items-center gap-0.5">
-                                    <Maximize2 size={10} /> {p.area_sqft || p.areaSqft} sqft
-                                  </span>
-                                ) : null}
-                              </div>
-                            )}
+                            {/* Specs micro-badges showing all user uploaded data */}
+                            <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mt-1 font-medium flex-wrap">
+                              {p.bedrooms ? (
+                                <span className="inline-flex items-center gap-0.5 bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">
+                                  <BedDouble size={11} className="text-slate-500" /> {p.bedrooms} Beds
+                                </span>
+                              ) : null}
+                              {p.bathrooms ? (
+                                <span className="inline-flex items-center gap-0.5 bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">
+                                  <Bath size={11} className="text-slate-500" /> {p.bathrooms} Baths
+                                </span>
+                              ) : null}
+                              {p.land_area ? (
+                                <span className="inline-flex items-center gap-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded font-semibold">
+                                  <Maximize2 size={10} /> Land: {p.land_area} {p.area_unit || "Cents"}
+                                </span>
+                              ) : (p.area_sqft || p.areaSqft) ? (
+                                <span className="inline-flex items-center gap-0.5 bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">
+                                  <Maximize2 size={10} className="text-slate-500" /> {p.area_sqft || p.areaSqft} sqft
+                                </span>
+                              ) : null}
+                              {p.building_area ? (
+                                <span className="inline-flex items-center gap-0.5 bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">
+                                  Built: {p.building_area}
+                                </span>
+                              ) : null}
+                              <span className="inline-flex items-center gap-0.5 bg-blue-50 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded font-medium">
+                                <Compass size={10} className="text-blue-600" /> {p.facing || "Road Facing"}
+                              </span>
+                              {p.land_type ? (
+                                <span className="inline-flex items-center gap-0.5 bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded font-medium">
+                                  <Layers size={10} className="text-amber-600" /> {p.land_type}
+                                </span>
+                              ) : null}
+                              {p.furnishing ? (
+                                <span className="inline-flex items-center gap-0.5 bg-purple-50 text-purple-800 border border-purple-200 px-1.5 py-0.5 rounded font-medium">
+                                  <ShieldCheck size={10} className="text-purple-600" /> {p.furnishing}
+                                </span>
+                              ) : null}
+                              {p.youtube_url ? (
+                                <span className="inline-flex items-center gap-0.5 bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded font-bold text-[9px]">
+                                  <Youtube size={10} /> Video
+                                </span>
+                              ) : null}
+                            </div>
                           </div>
                         </div>
                       </td>
@@ -1110,9 +1289,16 @@ export default function PropertyList() {
 
                       {/* PRICE */}
                       <td className="py-3.5 px-4 whitespace-nowrap min-w-[110px]">
-                        <span className="font-extrabold text-slate-900 text-xs sm:text-sm">
-                          {formatPrice(p.price)}
-                        </span>
+                        <div className="flex flex-col items-start gap-0.5">
+                          <span className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                            {formatPrice(p.price)}
+                          </span>
+                          {(p.is_price_negotiable === 1 || p.is_price_negotiable === true || p.is_price_negotiable === "1") && (
+                            <span className="inline-block px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              Negotiable
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* User Type & Phone */}
@@ -1159,6 +1345,16 @@ export default function PropertyList() {
                                 </a>
                               )}
                             </div>
+                            {p.contact_number && p.contact_number !== p.uploader_phone && (
+                              <div className="text-[10px] text-slate-500 mt-0.5 truncate">
+                                Call: <span className="font-semibold">{p.contact_number}</span>
+                              </div>
+                            )}
+                            {p.whatsapp_number && (
+                              <div className="text-[10px] text-emerald-700 mt-0.5 truncate">
+                                WA: <span className="font-semibold">{p.whatsapp_number}</span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -1183,9 +1379,23 @@ export default function PropertyList() {
                         </button>
                       </td>
 
-                      {/* ACTION with Social Media Share & 3-Dots Dropdown */}
+                      {/* ACTION with Direct Edit, Social Media Share & 3-Dots Dropdown */}
                       <td className="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-2 relative">
+                        <div className="flex items-center justify-end gap-1.5 relative">
+                          {/* Direct Edit Button */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditModal(p);
+                            }}
+                            title="Edit Property (All uploaded data)"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full font-bold text-[11px] transition-all active:scale-95 cursor-pointer shadow-2xs"
+                          >
+                            <Edit size={12} className="text-slate-600" />
+                            <span>Edit</span>
+                          </button>
+
                           {/* Dedicated Social Media Share Button */}
                           <button
                             type="button"
@@ -1197,7 +1407,7 @@ export default function PropertyList() {
                             title="Share on WhatsApp & Social Media (includes Photo)"
                             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 rounded-full font-bold text-[11px] transition-all active:scale-95 cursor-pointer shadow-2xs"
                           >
-                            <Share2 size={13} className="text-emerald-600" />
+                            <Share2 size={12} className="text-emerald-600" />
                             <span>Share</span>
                           </button>
 
@@ -1213,16 +1423,26 @@ export default function PropertyList() {
                               <MoreVertical size={16} />
                             </button>
 
-                            {/* Dropdown Menu matching screenshot */}
+                            {/* Dropdown Menu */}
                             {activeMenuId === p.id && (
                               <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-2xl border border-slate-100 shadow-xl py-1.5 z-40 text-left animate-in fade-in zoom-in-95 duration-150">
                                 <Link
                                   to={`/property/${p.id}`}
+                                  target="_blank"
                                   onClick={() => setActiveMenuId(null)}
                                   className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
                                 >
                                   <Eye size={14} className="text-slate-500" />
-                                  <span>View</span>
+                                  <span>Public View</span>
+                                </Link>
+
+                                <Link
+                                  to={`/admin/properties/${p.id}`}
+                                  onClick={() => setActiveMenuId(null)}
+                                  className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                                >
+                                  <Building2 size={14} className="text-slate-500" />
+                                  <span>Admin Inspector</span>
                                 </Link>
 
                                 <button
@@ -1231,7 +1451,7 @@ export default function PropertyList() {
                                   className="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer text-left"
                                 >
                                   <Edit size={14} className="text-slate-500" />
-                                  <span>Edit</span>
+                                  <span>Edit All Details</span>
                                 </button>
 
                                 <button
@@ -1342,7 +1562,10 @@ export default function PropertyList() {
                   </Link>
 
                   {/* Badges on image */}
-                  <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+                  <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5 items-center">
+                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-slate-900 text-white font-mono shadow-xs">
+                      #{p.id}
+                    </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/95 text-slate-800 shadow-xs backdrop-blur-xs">
                       {pType}
                     </span>
@@ -1355,6 +1578,11 @@ export default function PropertyList() {
                     >
                       {p.purpose || "For Sale"}
                     </span>
+                    {p.is_featured ? (
+                      <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500 text-white shadow-xs">
+                        Featured
+                      </span>
+                    ) : null}
                   </div>
 
                   <span
@@ -1375,8 +1603,15 @@ export default function PropertyList() {
                 {/* Content */}
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div>
-                    <div className="text-base font-black text-slate-900">
-                      {formatPrice(p.price)}
+                    <div className="flex items-center justify-between">
+                      <div className="text-base font-black text-slate-900">
+                        {formatPrice(p.price)}
+                      </div>
+                      {(p.is_price_negotiable === 1 || p.is_price_negotiable === true || p.is_price_negotiable === "1") && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Negotiable
+                        </span>
+                      )}
                     </div>
                     <Link
                       to={`/property/${p.id}`}
@@ -1390,25 +1625,34 @@ export default function PropertyList() {
                     </div>
 
                     {/* Specs micro-badges */}
-                    <div className="flex items-center gap-2.5 text-[11px] text-slate-500 mt-2.5 pt-2.5 border-t border-slate-100 font-medium">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-600 mt-2.5 pt-2.5 border-t border-slate-100 font-medium">
                       {p.bedrooms ? (
-                        <span className="flex items-center gap-1">
-                          <BedDouble size={12} /> {p.bedrooms}
+                        <span className="inline-flex items-center gap-0.5 bg-slate-100 px-1.5 py-0.5 rounded">
+                          <BedDouble size={11} className="text-slate-500" /> {p.bedrooms}
                         </span>
                       ) : null}
                       {p.bathrooms ? (
-                        <span className="flex items-center gap-1">
-                          <Bath size={12} /> {p.bathrooms}
+                        <span className="inline-flex items-center gap-0.5 bg-slate-100 px-1.5 py-0.5 rounded">
+                          <Bath size={11} className="text-slate-500" /> {p.bathrooms}
                         </span>
                       ) : null}
-                      {p.area_sqft || p.areaSqft ? (
-                        <span className="flex items-center gap-1">
-                          <Maximize2 size={11} /> {p.area_sqft || p.areaSqft} sqft
+                      {p.land_area ? (
+                        <span className="inline-flex items-center gap-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded font-semibold">
+                          <Maximize2 size={10} /> {p.land_area} {p.area_unit || "Cents"}
+                        </span>
+                      ) : (p.area_sqft || p.areaSqft) ? (
+                        <span className="inline-flex items-center gap-0.5 bg-slate-100 px-1.5 py-0.5 rounded">
+                          <Maximize2 size={10} className="text-slate-500" /> {p.area_sqft || p.areaSqft} sqft
                         </span>
                       ) : null}
-                      <span className="ml-auto text-[10px] text-slate-400">
-                        {formatPostedDate(p.created_at)}
+                      <span className="inline-flex items-center gap-0.5 bg-blue-50 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded">
+                        <Compass size={10} className="text-blue-600" /> {p.facing || "Road Facing"}
                       </span>
+                      {p.land_type ? (
+                        <span className="inline-flex items-center gap-0.5 bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded">
+                          <Layers size={10} className="text-amber-600" /> {p.land_type}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
 
@@ -1560,28 +1804,33 @@ export default function PropertyList() {
         </div>
       )}
 
-      {/* ADMIN EDIT PROPERTY MODAL (Edit Images, YouTube URL, Status & Info) */}
+      {/* ADMIN EDIT PROPERTY MODAL (Edit All Uploaded Data, Images, YouTube URL, Status & Specs) */}
       {editPropertyItem && (
         <div
           className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
           onClick={() => setEditPropertyItem(null)}
         >
           <div
-            className="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-4 max-h-[94vh] overflow-y-auto animate-in zoom-in-95 duration-200 border border-slate-100"
+            className="bg-white rounded-3xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl flex flex-col gap-5 max-h-[94vh] overflow-y-auto animate-in zoom-in-95 duration-200 border border-slate-100"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center shadow-xs">
                   <Edit size={20} />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base text-slate-900 leading-snug">
-                    Edit Property Listing
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-extrabold text-base text-slate-900 leading-snug">
+                      Edit Property Listing
+                    </h3>
+                    <span className="text-[11px] font-black px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono">
+                      #{editPropertyItem.id}
+                    </span>
+                  </div>
                   <p className="text-[11px] text-slate-500">
-                    Edit uploaded images, YouTube video URL, details and listing status
+                    Edit all uploaded property data, user contact details, specifications, media, and status
                   </p>
                 </div>
               </div>
@@ -1594,18 +1843,111 @@ export default function PropertyList() {
               </button>
             </div>
 
+            {/* Uploader Information Snapshot Card */}
+            <div className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-3">
+                {editPropertyItem.uploader_avatar ? (
+                  <img
+                    src={editPropertyItem.uploader_avatar}
+                    alt={editPropertyItem.uploader_name}
+                    className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
+                    {(editPropertyItem.uploader_name || "U").charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-slate-900 text-sm">
+                      {editPropertyItem.uploader_name || "User"}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800">
+                      {editPropertyItem.user_role || editPropertyItem.listing_role || "User"}
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      User ID: #{editPropertyItem.owner_id || editPropertyItem.ownerId || "N/A"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] text-slate-500 mt-1 flex-wrap">
+                    {editPropertyItem.uploader_phone && (
+                      <span className="flex items-center gap-1 font-medium">
+                        <Phone size={11} className="text-slate-400" />
+                        {editPropertyItem.uploader_phone}
+                      </span>
+                    )}
+                    {editPropertyItem.uploader_email && (
+                      <span className="flex items-center gap-1 font-medium">
+                        <Mail size={11} className="text-slate-400" />
+                        {editPropertyItem.uploader_email}
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1 text-slate-400">
+                      <Calendar size={11} />
+                      Uploaded: {formatPostedDate(editPropertyItem.created_at)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                <Link
+                  to={`/property/${editPropertyItem.id}`}
+                  target="_blank"
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center gap-1 transition-all"
+                >
+                  <Eye size={12} />
+                  <span>Public View</span>
+                  <ExternalLink size={10} className="text-slate-400" />
+                </Link>
+                <Link
+                  to={`/admin/properties/${editPropertyItem.id}`}
+                  target="_blank"
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center gap-1 transition-all"
+                >
+                  <Building2 size={12} />
+                  <span>Inspector</span>
+                  <ExternalLink size={10} className="text-slate-400" />
+                </Link>
+              </div>
+            </div>
+
             {isLoadingEditDetails ? (
               <div className="py-12 flex flex-col items-center justify-center gap-2">
                 <div className="w-6 h-6 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
                 <span className="text-xs text-slate-500">Loading full listing details...</span>
               </div>
             ) : (
-              <form onSubmit={handleSavePropertyEdit} className="flex flex-col gap-4">
-                {/* 1. SET STATUS PICKER */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                    Set Status
-                  </label>
+              <form onSubmit={handleSavePropertyEdit} className="flex flex-col gap-5">
+                {/* 1. STATUS & CONTROLS */}
+                <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 flex flex-col gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                      <Sliders size={13} className="text-emerald-600" />
+                      <span>Listing Status & Visibility</span>
+                    </label>
+                    <div className="flex items-center gap-4 text-xs font-semibold text-slate-700">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editIsFeatured}
+                          onChange={(e) => setEditIsFeatured(e.target.checked)}
+                          className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500"
+                        />
+                        <span>Featured Property</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editUseAdminContact}
+                          onChange={(e) => setEditUseAdminContact(e.target.checked)}
+                          className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500"
+                        />
+                        <span>Use Admin Contact (Route Leads to Admin)</span>
+                      </label>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-4 gap-2">
                     {["Active", "Pending", "Sold", "Rejected"].map((st) => (
                       <button
@@ -1629,7 +1971,7 @@ export default function PropertyList() {
                     ))}
                   </div>
                   {editStatus === "Rejected" && (
-                    <div className="bg-rose-50 border border-rose-200 text-rose-700 p-2.5 rounded-xl text-[11px] font-medium leading-relaxed mt-1">
+                    <div className="bg-rose-50 border border-rose-200 text-rose-700 p-2.5 rounded-xl text-[11px] font-medium leading-relaxed">
                       ⚠️ <strong>Note:</strong> When set to <strong>Rejected</strong>, this property will be completely hidden from all frontend users. The uploader must click "Publish Again" from their dashboard before it can be reviewed and published live.
                     </div>
                   )}
@@ -1656,7 +1998,7 @@ export default function PropertyList() {
                   </div>
 
                   {/* Images Grid with Delete Buttons */}
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5 max-h-56 overflow-y-auto p-2 bg-slate-50 rounded-2xl border border-slate-200/80">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 max-h-56 overflow-y-auto p-2 bg-slate-50 rounded-2xl border border-slate-200/80">
                     {existingMedia.map((media) => (
                       <div
                         key={media.id}
@@ -1737,11 +2079,11 @@ export default function PropertyList() {
                   />
                 </div>
 
-                {/* 4. TITLE & PRICE */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
+                {/* 4. BASIC DETAILS (Title, Price, Negotiable, Type, Purpose) */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-slate-100">
+                  <div className="sm:col-span-8 flex flex-col gap-1">
                     <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                      Property Title
+                      Property Title *
                     </label>
                     <input
                       type="text"
@@ -1752,25 +2094,33 @@ export default function PropertyList() {
                     />
                   </div>
 
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                      Price (₹)
-                    </label>
+                  <div className="sm:col-span-4 flex flex-col gap-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                        Price (₹) *
+                      </label>
+                      <label className="inline-flex items-center gap-1 cursor-pointer text-[10px] font-bold text-emerald-700">
+                        <input
+                          type="checkbox"
+                          checked={editIsPriceNegotiable}
+                          onChange={(e) => setEditIsPriceNegotiable(e.target.checked)}
+                          className="w-3.5 h-3.5 text-emerald-600 rounded border-slate-300"
+                        />
+                        <span>Negotiable</span>
+                      </label>
+                    </div>
                     <input
                       type="number"
                       required
                       value={editPrice}
                       onChange={(e) => setEditPrice(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 font-bold"
                     />
                   </div>
-                </div>
 
-                {/* 5. TYPE & PURPOSE */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="flex flex-col gap-1">
+                  <div className="sm:col-span-6 flex flex-col gap-1">
                     <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                      Property Type
+                      Property Type *
                     </label>
                     <select
                       value={editPropertyType}
@@ -1783,9 +2133,9 @@ export default function PropertyList() {
                     </select>
                   </div>
 
-                  <div className="flex flex-col gap-1">
+                  <div className="sm:col-span-6 flex flex-col gap-1">
                     <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                      Purpose
+                      Purpose *
                     </label>
                     <select
                       value={editPurpose}
@@ -1796,57 +2146,315 @@ export default function PropertyList() {
                       <option value="For Rent">For Rent</option>
                     </select>
                   </div>
+                </div>
 
-                  <div className="flex flex-col gap-1">
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                      Area (Sq.ft)
-                    </label>
-                    <input
-                      type="number"
-                      value={editAreaSqft}
-                      onChange={(e) => setEditAreaSqft(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
-                    />
+                {/* 5. PROPERTY SPECIFICATIONS (Facing, Furnishing, Age, Bedrooms, Bathrooms) */}
+                <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 flex flex-col gap-3">
+                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <Compass size={14} className="text-emerald-600" />
+                    <span>Property Specifications</span>
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Facing
+                      </label>
+                      <select
+                        value={editFacing}
+                        onChange={(e) => setEditFacing(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      >
+                        {FACING_OPTIONS.map((f) => (
+                          <option key={f} value={f}>{f}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Furnishing
+                      </label>
+                      <select
+                        value={editFurnishing}
+                        onChange={(e) => setEditFurnishing(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      >
+                        <option value="">Not Specified</option>
+                        {FURNISHING_OPTIONS.map((fn) => (
+                          <option key={fn} value={fn}>{fn}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Property Age
+                      </label>
+                      <select
+                        value={editPropertyAge}
+                        onChange={(e) => setEditPropertyAge(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      >
+                        <option value="">Not Specified</option>
+                        {PROPERTY_AGE_OPTIONS.map((age) => (
+                          <option key={age} value={age}>{age}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Bedrooms
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="e.g. 3"
+                        value={editBedrooms}
+                        onChange={(e) => setEditBedrooms(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Bathrooms
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="e.g. 2"
+                        value={editBathrooms}
+                        onChange={(e) => setEditBathrooms(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                {/* 6. LOCATION */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1">
+                {/* 6. LAND & BUILT-UP AREA DETAILS */}
+                <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 flex flex-col gap-3">
+                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <Layers size={14} className="text-emerald-600" />
+                    <span>Area & Land Details</span>
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Land Type (for Land/Farm)
+                      </label>
+                      <select
+                        value={editLandType}
+                        onChange={(e) => setEditLandType(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      >
+                        <option value="">None / N/A</option>
+                        {LAND_TYPE_OPTIONS.map((lt) => (
+                          <option key={lt} value={lt}>{lt}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Land Area
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 10"
+                        value={editLandArea}
+                        onChange={(e) => setEditLandArea(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Area Unit
+                      </label>
+                      <select
+                        value={editAreaUnit}
+                        onChange={(e) => setEditAreaUnit(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      >
+                        {AREA_UNIT_OPTIONS.map((u) => (
+                          <option key={u} value={u}>{u}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Building Area
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 1800 sqft"
+                        value={editBuildingArea}
+                        onChange={(e) => setEditBuildingArea(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Total Area (Sq.ft)
+                      </label>
+                      <input
+                        type="number"
+                        placeholder="e.g. 1800"
+                        value={editAreaSqft}
+                        onChange={(e) => setEditAreaSqft(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 7. LOCATION & COORDINATES */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-slate-100">
+                  <div className="sm:col-span-6 flex flex-col gap-1">
                     <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                      Address / Locality
+                      Address / Locality *
                     </label>
                     <input
                       type="text"
+                      required
                       value={editAddress}
                       onChange={(e) => setEditAddress(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
                     />
                   </div>
 
-                  <div className="flex flex-col gap-1">
+                  <div className="sm:col-span-3 flex flex-col gap-1">
                     <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                      District
+                      District *
+                    </label>
+                    <select
+                      value={editDistrict}
+                      onChange={(e) => setEditDistrict(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                    >
+                      <option value="">Select District</option>
+                      {KERALA_DISTRICTS.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-3 flex flex-col gap-1">
+                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                      State
                     </label>
                     <input
                       type="text"
-                      value={editDistrict}
-                      onChange={(e) => setEditDistrict(e.target.value)}
+                      value={editState}
+                      onChange={(e) => setEditState(e.target.value)}
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-6 flex flex-col gap-1">
+                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      Latitude (GPS Coordinates)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 10.8505"
+                      value={editLatitude}
+                      onChange={(e) => setEditLatitude(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 font-mono"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-6 flex flex-col gap-1">
+                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      Longitude (GPS Coordinates)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 76.2711"
+                      value={editLongitude}
+                      onChange={(e) => setEditLongitude(e.target.value)}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 font-mono"
                     />
                   </div>
                 </div>
 
-                {/* 7. DESCRIPTION */}
+                {/* 8. CONTACT & LISTING OWNERSHIP */}
+                <div className="bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 flex flex-col gap-3">
+                  <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                    <User size={14} className="text-emerald-600" />
+                    <span>Contact Person & Display Ownership</span>
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Listing Role
+                      </label>
+                      <select
+                        value={editListingRole}
+                        onChange={(e) => setEditListingRole(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      >
+                        {LISTING_ROLE_OPTIONS.map((r) => (
+                          <option key={r} value={r}>{r}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Display Contact Name
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Owner / Broker Name"
+                        value={editOwnerName}
+                        onChange={(e) => setEditOwnerName(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        Contact Phone Number
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Phone Number"
+                        value={editContactNumber}
+                        onChange={(e) => setEditContactNumber(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-semibold text-slate-600">
+                        WhatsApp Number
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="WhatsApp Number"
+                        value={editWhatsappNumber}
+                        onChange={(e) => setEditWhatsappNumber(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 text-emerald-800 font-semibold"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 9. DESCRIPTION */}
                 <div className="flex flex-col gap-1">
                   <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                    Description
+                    Property Description
                   </label>
                   <textarea
-                    rows={3}
+                    rows={4}
+                    placeholder="Enter comprehensive description about this property listing..."
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 resize-none"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:border-emerald-500 resize-none leading-relaxed"
                   />
                 </div>
 
@@ -1871,7 +2479,7 @@ export default function PropertyList() {
                         <span>Saving Changes...</span>
                       </>
                     ) : (
-                      <span>Save Changes</span>
+                      <span>Save All Changes</span>
                     )}
                   </button>
                 </div>
