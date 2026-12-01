@@ -272,7 +272,7 @@ export default function DesktopPropertyDetailsView({
 
   const hasAccess = Boolean(localProperty.contactAccess);
   const userTokens = user?.enquiryCreditsLeft ?? 0;
-  const isOwner = Boolean(user && user.id === localProperty.ownerId);
+  const isOwner = Boolean(user && localProperty.ownerId != null && Number(user.id) === Number(localProperty.ownerId));
   const sellerRole = localProperty.listingRole || property.listingRole || "Owner";
 
   const priceFormatted = formatPrice(localProperty.price);
@@ -942,15 +942,17 @@ export default function DesktopPropertyDetailsView({
                 {/* Case 1: Unlocked / Owner -> Show real Phone and WhatsApp */}
                 {hasAccess || isOwner ? (
                   <div className="flex flex-col gap-3">
-                    {/* Property Leads Button */}
-                    <button
-                      type="button"
-                      onClick={() => setShowAdminLeadsModal(true)}
-                      className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
-                    >
-                      <Link2 size={16} className="shrink-0" />
-                      <span>Property Leads</span>
-                    </button>
+                    {/* Property Leads Button (Only for property uploader/owner) */}
+                    {isOwner && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAdminLeadsModal(true)}
+                        className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+                      >
+                        <Link2 size={16} className="shrink-0" />
+                        <span>Property Leads</span>
+                      </button>
+                    )}
 
                     {/* Call & Copy Button */}
                     <div className="relative w-full">
@@ -992,16 +994,6 @@ export default function DesktopPropertyDetailsView({
                 ) : userTokens > 0 ? (
                   /* Case 2: User HAS Tokens -> Show Call (1 Token), WhatsApp (1 Token), Reveal Numbers */
                   <div className="flex flex-col gap-3">
-                    {/* Property Leads Button */}
-                    <button
-                      type="button"
-                      onClick={() => setShowAdminLeadsModal(true)}
-                      className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
-                    >
-                      <Link2 size={16} className="shrink-0" />
-                      <span>Property Leads</span>
-                    </button>
-
                     {/* Call (1 Token) */}
                     <button
                       type="button"
@@ -1042,16 +1034,6 @@ export default function DesktopPropertyDetailsView({
                 ) : (
                   /* Case 3: 0 Tokens -> Show locked options that trigger paywall */
                   <div className="flex flex-col gap-3">
-                    {/* Property Leads Button */}
-                    <button
-                      type="button"
-                      onClick={() => setShowAdminLeadsModal(true)}
-                      className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
-                    >
-                      <Link2 size={16} className="shrink-0" />
-                      <span>Property Leads</span>
-                    </button>
-
                     <button
                       type="button"
                       onClick={() => setShowPaywall(true)}

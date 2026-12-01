@@ -406,7 +406,7 @@ export default function PublicPropertyDetails() {
     }
   }, [token, id, navigate]);
 
-  const isOwner = user && property && user.id === property.ownerId;
+  const isOwner = Boolean(user && property && property.ownerId != null && Number(user.id) === Number(property.ownerId));
   const hasAccess = !!property?.contactAccess;
 
   useEffect(() => {
@@ -1296,15 +1296,17 @@ View Details: ${window.location.origin}/property/${property.id}`;
                 </button>
               </div>
 
-              {/* Property Leads Button below Enquire Now */}
-              <button
-                type="button"
-                onClick={() => setShowAdminLeadsModal(true)}
-                className="w-full py-3.5 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-display font-extrabold text-xs flex items-center justify-center gap-2 rounded-none shadow-sm transition-all active:scale-[0.98] cursor-pointer"
-              >
-                <Link2 size={16} className="shrink-0" />
-                <span>Property Leads</span>
-              </button>
+              {/* Property Leads Button below Enquire Now (Only for property uploader/owner) */}
+              {isOwner && (
+                <button
+                  type="button"
+                  onClick={() => setShowAdminLeadsModal(true)}
+                  className="w-full py-3.5 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-display font-extrabold text-xs flex items-center justify-center gap-2 rounded-none shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <Link2 size={16} className="shrink-0" />
+                  <span>Property Leads</span>
+                </button>
+              )}
             </div>
 
             {/* Property Location Map Section */}
@@ -1430,15 +1432,17 @@ View Details: ${window.location.origin}/property/${property.id}`;
 
               {hasAccess || isOwner ? (
                 <div className="flex flex-col gap-3">
-                  {/* Property Leads Button */}
-                  <button
-                    type="button"
-                    onClick={() => setShowAdminLeadsModal(true)}
-                    className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <Link2 size={16} className="shrink-0" />
-                    <span>Property Leads</span>
-                  </button>
+                  {/* Property Leads Button (Only for property uploader/owner) */}
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAdminLeadsModal(true)}
+                      className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <Link2 size={16} className="shrink-0" />
+                      <span>Property Leads</span>
+                    </button>
+                  )}
 
                   {/* Call Button */}
                   <div className="relative w-full">
@@ -1490,16 +1494,6 @@ View Details: ${window.location.origin}/property/${property.id}`;
                 </div>
               ) : (user?.enquiryCreditsLeft ?? 0) > 0 ? (
                 <div className="flex flex-col gap-3">
-                  {/* Property Leads Button */}
-                  <button
-                    type="button"
-                    onClick={() => setShowAdminLeadsModal(true)}
-                    className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <Link2 size={16} className="shrink-0" />
-                    <span>Property Leads</span>
-                  </button>
-
                   <button
                     type="button"
                     onClick={(e) => handleContactClick(e, "Call")}
@@ -1533,16 +1527,6 @@ View Details: ${window.location.origin}/property/${property.id}`;
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">
-                  {/* Property Leads Button */}
-                  <button
-                    type="button"
-                    onClick={() => setShowAdminLeadsModal(true)}
-                    className="w-full py-3 px-4 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs sm:text-sm rounded-none shadow-xs transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <Link2 size={16} className="shrink-0" />
-                    <span>Property Leads</span>
-                  </button>
-
                   <button
                     type="button"
                     onClick={() => setShowPaywall(true)}
