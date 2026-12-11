@@ -367,20 +367,37 @@ export default function DesktopPropertyListing({
       />
 
       {/* Home Hero Banner — only on home page below the filter section */}
-      {isHomePage && isHomeHeroBannerEnabled && (
-        <div className="w-full max-w-[1750px] mx-auto px-4 sm:px-6 select-none">
-          <div className="w-full overflow-hidden rounded-t-none rounded-b-2xl sm:rounded-b-3xl shadow-xs border border-t-0 border-gray-200/80 bg-white">
-            <img
-              src={mediaUrl(homeHeroBannerUrl || "/images/home-hero.png")}
-              alt="Home Hero"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = "/images/home-hero.png";
-              }}
-              className="w-full h-auto object-cover block"
-            />
+      {isHomePage && isHomeHeroBannerEnabled && (() => {
+        const bannerSrc = mediaUrl(homeHeroBannerUrl || "/images/home-hero.png");
+        const cleanUrl = bannerSrc.split("?")[0];
+        const ext = cleanUrl.split(".").pop()?.toLowerCase() || "";
+        const isVideo = ["mp4", "webm", "ogg", "mov", "m4v"].includes(ext);
+        return (
+          <div className="w-full max-w-[1750px] mx-auto px-4 sm:px-6 select-none">
+            <div className="w-full overflow-hidden rounded-t-none rounded-b-2xl sm:rounded-b-3xl shadow-xs border border-t-0 border-gray-200/80 bg-white">
+              {isVideo ? (
+                <video
+                  src={bannerSrc}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-auto object-cover block"
+                />
+              ) : (
+                <img
+                  src={bannerSrc}
+                  alt="Home Hero"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src = "/images/home-hero.png";
+                  }}
+                  className="w-full h-auto object-cover block"
+                />
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* DUAL SPLIT-SCREEN VIEW WHEN MAP IS ON (Matching Image 1) */}
       {showMap ? (

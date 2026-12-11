@@ -67,6 +67,12 @@ export default function Settings() {
   const [currentHomeHeroBanner, setCurrentHomeHeroBanner] = useState<string>(() => {
     return localStorage.getItem("sparrow_home_hero_banner") || "/images/home-hero.png";
   });
+  const [homeHeroBannerFile, setHomeHeroBannerFile] = useState<File | null>(null);
+  const [homeHeroBannerPreview, setHomeHeroBannerPreview] = useState<string | null>(null);
+  const [homeHeroBannerInputKey, setHomeHeroBannerInputKey] = useState(0);
+  const [savingHomeHeroBanner, setSavingHomeHeroBanner] = useState(false);
+  const [togglingHomeHeroBanner, setTogglingHomeHeroBanner] = useState(false);
+  const [homeHeroBannerMessage, setHomeHeroBannerMessage] = useState<string | null>(null);
   const [currentBanner, setCurrentBanner] = useState<string>(() => {
     return localStorage.getItem("sparrow_welcome_banner") || "/kerala_house_banner.jpg";
   });
@@ -1308,17 +1314,69 @@ export default function Settings() {
 
   async function handleToggleHomeHeroBanner() {
     const newValue = !enableHomeHeroBanner;
-    setSaving(true);
+    setTogglingHomeHeroBanner(true);
     try {
       await adminApi.updateSetting("enable_home_hero_banner", String(newValue));
       setEnableHomeHeroBanner(newValue);
       localStorage.setItem("sparrow_enable_home_hero_banner", String(newValue));
       window.dispatchEvent(new Event("sparrow-banners-updated"));
-      alert(`Desktop Home Hero Banner ${newValue ? "enabled" : "disabled"} successfully!`);
+      setHomeHeroBannerMessage(
+        newValue
+          ? "Welcome PC Banner enabled on desktop home (≥ 1000px)!"
+          : "Welcome PC Banner hidden from desktop home."
+      );
+      setTimeout(() => setHomeHeroBannerMessage(null), 3500);
     } catch (err: any) {
-      alert(err.message || "Failed to update home hero banner visibility.");
+      alert(err.message || "Failed to update PC banner visibility.");
     } finally {
-      setSaving(false);
+      setTogglingHomeHeroBanner(false);
+    }
+  }
+
+  async function handleSaveHomeHeroBanner(e: React.FormEvent) {
+    e.preventDefault();
+    if (!homeHeroBannerFile) {
+      alert("Please choose a banner image or video to upload.");
+      return;
+    }
+    setSavingHomeHeroBanner(true);
+    try {
+      const data = await adminApi.updateSetting("home_hero_banner_url", homeHeroBannerFile);
+      if (data && data.value) {
+        setCurrentHomeHeroBanner(data.value);
+        localStorage.setItem("sparrow_home_hero_banner", data.value);
+      }
+      window.dispatchEvent(new Event("sparrow-banners-updated"));
+      setHomeHeroBannerFile(null);
+      setHomeHeroBannerPreview(null);
+      setHomeHeroBannerInputKey((k) => k + 1);
+      setHomeHeroBannerMessage("Welcome PC Banner updated successfully!");
+      setTimeout(() => setHomeHeroBannerMessage(null), 4000);
+    } catch (err: any) {
+      alert(err.message || "Failed to update Welcome PC Banner.");
+    } finally {
+      setSavingHomeHeroBanner(false);
+    }
+  }
+
+  async function handleResetHomeHeroBanner() {
+    if (!window.confirm("Reset Welcome PC Banner to the default image?")) return;
+    setSavingHomeHeroBanner(true);
+    try {
+      const defaultImg = "/images/home-hero.png";
+      await adminApi.updateSetting("home_hero_banner_url", defaultImg);
+      setCurrentHomeHeroBanner(defaultImg);
+      localStorage.setItem("sparrow_home_hero_banner", defaultImg);
+      setHomeHeroBannerFile(null);
+      setHomeHeroBannerPreview(null);
+      setHomeHeroBannerInputKey((k) => k + 1);
+      window.dispatchEvent(new Event("sparrow-banners-updated"));
+      setHomeHeroBannerMessage("Welcome PC Banner reset to default!");
+      setTimeout(() => setHomeHeroBannerMessage(null), 4000);
+    } catch (err: any) {
+      alert(err.message || "Failed to reset Welcome PC Banner.");
+    } finally {
+      setSavingHomeHeroBanner(false);
     }
   }
 
@@ -3129,6 +3187,171 @@ export default function Settings() {
     );
   }
 
+  function renderPcWelcomeBannerCard() {
+    const isVideo = homeHeroBannerFile
+      ? homeHeroBannerFile.type.startsWith("video/")
+      : isVideoBanner(currentHomeHeroBanner);
+    const previewSrc = homeHeroBannerPreview || mediaUrl(currentHomeHeroBanner || "/images/home-hero.png");
+
+    return (
+      <div className="bg-white border border-charcoal/5 rounded-3xl p-5 sm:p-6 shadow-sm text-left flex flex-col gap-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-charcoal/5 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center shadow-xs shrink-0">
+              <Monitor size={20} />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display font-extrabold text-base text-black">Welcome PC Banner</h2>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/70">
+                  Big Screen ≥ 1000px
+                </span>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  enableHomeHeroBanner ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+                }`}>
+                  {enableHomeHeroBanner ? "Active on Home" : "Hidden"}
+                </span>
+              </div>
+              <p className="text-[10px] text-slate mt-0.5">
+                Upload the desktop banner image/video displayed on the home page for screens 1000px and wider.
+              </p>
+            </div>
+          </div>
+
+          {/* Enable / Disable Switch Toggle Button */}
+          <div className="flex items-center gap-3 bg-slate-50 border border-charcoal/10 px-3.5 py-2 rounded-2xl shrink-0 self-start sm:self-auto">
+            <span className="text-xs font-bold text-ink">Visibility:</span>
+            <button
+              type="button"
+              onClick={handleToggleHomeHeroBanner}
+              disabled={togglingHomeHeroBanner}
+              className={`px-3.5 py-1.5 rounded-xl text-[11px] font-bold font-display cursor-pointer transition-all flex items-center gap-1.5 ${
+                enableHomeHeroBanner
+                  ? "bg-emerald-600 text-white shadow-xs hover:bg-emerald-500"
+                  : "bg-slate-200 text-slate-700 hover:bg-slate-300"
+              }`}
+            >
+              {togglingHomeHeroBanner ? (
+                <>
+                  <div className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                  <span>Updating...</span>
+                </>
+              ) : enableHomeHeroBanner ? (
+                <>
+                  <CheckCircle2 size={13} />
+                  <span>Enabled</span>
+                </>
+              ) : (
+                <>
+                  <EyeOff size={13} />
+                  <span>Disabled</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Live PC Banner Preview */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[10px] font-bold text-slate uppercase tracking-wider">
+              Live PC Preview (Desktop ≥ 1000px Home Page)
+            </span>
+            <span className="text-[9px] font-bold text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded-full">
+              Real-time
+            </span>
+          </div>
+
+          <div className="w-full bg-slate-50/80 p-3 sm:p-4 rounded-2xl border border-charcoal/10">
+            <div className="w-full overflow-hidden rounded-2xl shadow-xs border border-gray-200/80 bg-white">
+              {isVideo ? (
+                <video
+                  src={previewSrc}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-auto max-h-72 object-cover block"
+                />
+              ) : (
+                <img
+                  src={previewSrc}
+                  alt="Welcome PC Banner Preview"
+                  className="w-full h-auto max-h-72 object-cover block"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src = "/images/home-hero.png";
+                  }}
+                />
+              )}
+            </div>
+            {!enableHomeHeroBanner && (
+              <div className="mt-2 text-center">
+                <span className="text-[10px] text-rose-600 font-bold bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg inline-block">
+                  ✕ Banner is currently Disabled — it will not be shown on the desktop home page.
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Upload Form */}
+        <form onSubmit={handleSaveHomeHeroBanner} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="pc-welcome-banner-file" className="text-xs font-bold text-ink">
+              Upload PC Banner Image / Video
+            </label>
+            <p className="text-[10px] text-slate">
+              Supports SVG, PNG, JPG, JPEG, WebP, MP4, WebM. Recommended: Wide desktop banner (e.g. 1600×400 or SVG).
+            </p>
+            <input
+              key={homeHeroBannerInputKey}
+              id="pc-welcome-banner-file"
+              type="file"
+              accept="image/*,video/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  setHomeHeroBannerFile(file);
+                  setHomeHeroBannerPreview(URL.createObjectURL(file));
+                }
+              }}
+              className="text-xs text-slate border border-charcoal/10 p-3 rounded-2xl bg-slate-50/50 focus:outline-none w-full"
+            />
+          </div>
+
+          {homeHeroBannerMessage && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+              <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+              <span>{homeHeroBannerMessage}</span>
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row gap-2 pt-2">
+            <button
+              type="submit"
+              disabled={savingHomeHeroBanner || !homeHeroBannerFile}
+              className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl text-xs font-bold font-display shadow-md transition-all active:scale-[0.98] disabled:bg-slate/30 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer text-center"
+            >
+              <Upload size={14} />
+              <span>{savingHomeHeroBanner ? "Saving..." : "Save Welcome PC Banner"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResetHomeHeroBanner}
+              disabled={savingHomeHeroBanner}
+              title="Reset desktop banner image to default"
+              className="px-4 py-3 bg-slate-100 text-charcoal hover:bg-slate-200 rounded-2xl text-xs font-bold font-display transition-all active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw size={14} />
+              <span>Reset to Default</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
   function renderSiteTab() {
     return (
       <div className="flex flex-col gap-6">
@@ -3150,7 +3373,10 @@ export default function Settings() {
         {/* 1. Mobile Welcome Banner (Find homes, villas, lands & escapes) */}
         {renderMobileWelcomeBannerCard()}
 
-        {/* 2. Mobile Top Locations Management (Directly below Welcome Banner) */}
+        {/* 2. Welcome PC Banner (Big Screen >= 1000px Home Hero Banner) */}
+        {renderPcWelcomeBannerCard()}
+
+        {/* 3. Mobile Top Locations Management */}
         {renderTopLocationsSection()}
 
         {/* 3. Brand Logos Management Section */}
@@ -3434,7 +3660,7 @@ export default function Settings() {
               <button
                 type="button"
                 onClick={handleToggleHomeHeroBanner}
-                disabled={saving}
+                disabled={togglingHomeHeroBanner}
                 className={`px-4 py-2 rounded-xl text-[10px] font-bold font-display cursor-pointer transition-all ${
                   enableHomeHeroBanner
                     ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
