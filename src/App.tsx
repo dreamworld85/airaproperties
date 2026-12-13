@@ -69,6 +69,7 @@ import AdminPushNotifications from "@/screens/Admin/PushNotifications";
 import WelcomePopup from "@/components/WelcomePopup";
 import PushNotificationModal from "@/components/PushNotificationModal";
 import AndroidAppInstallBanner from "@/components/AndroidAppInstallBanner";
+import IosPwaInstallBanner from "@/components/IosPwaInstallBanner";
 import RequestPropertyButton from "@/components/RequestPropertyButton";
 import CustomCodeInjector from "@/components/CustomCodeInjector";
 import SEOHead from "@/components/SEOHead";
@@ -266,8 +267,11 @@ export default function App() {
       </Routes>
       </AddPropertyProvider>
 
-      {/* Android App Install Banner when opened on Android browser without the app */}
+      {/* Android Google Play App Install Banner (Android only) */}
       <AndroidAppInstallBanner />
+
+      {/* iOS PWA Add-to-Home-Screen Banner (iPhone / iOS only) */}
+      <IosPwaInstallBanner />
 
       {/* Main page Welcome popup */}
       {(location.pathname === "/" || location.pathname === "/home") && (
