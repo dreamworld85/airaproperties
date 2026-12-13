@@ -196,26 +196,17 @@ export default function AndroidAppInstallBanner() {
       aria-label="Install Aira Properties Android App"
       className="fixed top-0 left-0 right-0 z-[110] px-2.5 pt-2.5 pointer-events-none"
     >
-      <div className="pointer-events-auto relative mx-auto w-full max-w-[460px] bg-white rounded-[12px] shadow-[0_8px_28px_rgba(15,23,42,0.18)] border border-slate-200/90 px-3.5 py-3.5 sm:px-4 sm:py-4 animate-fade-in-down font-sans">
-        {/* Green Square Close Button (top-right, matching reference) */}
-        <button
-          type="button"
-          onClick={handleClose}
-          aria-label="Close app install notification"
-          className="absolute top-2 right-2 w-7 h-7 bg-[#38A852] hover:bg-[#2f9446] active:scale-95 text-white rounded-[2px] flex items-center justify-center transition-all cursor-pointer shadow-xs"
+      <div className="pointer-events-auto relative mx-auto w-full max-w-[460px] bg-white rounded-[12px] shadow-[0_8px_28px_rgba(15,23,42,0.18)] border border-slate-200/90 animate-fade-in-down font-sans overflow-hidden">
+        {/* Full Notification Card Clickable Link to Google Play Store */}
+        <a
+          href={PLAY_STORE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Install Aira Properties on Google Play"
+          className="flex items-center gap-3.5 px-3.5 py-3.5 sm:px-4 sm:py-4 no-underline cursor-pointer active:bg-slate-50/80 transition-colors"
         >
-          <X size={16} strokeWidth={2.2} />
-        </button>
-
-        <div className="flex items-center gap-3.5">
           {/* App Icon */}
-          <a
-            href={PLAY_STORE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Open Aira Properties on Google Play"
-            className="shrink-0 block w-[78px] h-[78px] sm:w-[88px] sm:h-[88px] rounded-[20px] bg-[#eef9fe] shadow-[0_2px_10px_rgba(15,23,42,0.10)] border border-sky-100/80 overflow-hidden"
-          >
+          <div className="shrink-0 w-[78px] h-[78px] sm:w-[88px] sm:h-[88px] rounded-[20px] bg-[#eef9fe] shadow-[0_2px_10px_rgba(15,23,42,0.10)] border border-sky-100/80 overflow-hidden">
             <img
               src="/app-icon.png"
               alt="Aira Properties"
@@ -224,7 +215,7 @@ export default function AndroidAppInstallBanner() {
                 (e.currentTarget as HTMLImageElement).src = "/app-icon.svg";
               }}
             />
-          </a>
+          </div>
 
           {/* App Info & Actions */}
           <div className="flex-1 min-w-0 text-left">
@@ -263,19 +254,18 @@ export default function AndroidAppInstallBanner() {
 
             {/* Install + Share Action Row */}
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <a
-                href={PLAY_STORE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center bg-[#01875F] hover:bg-[#01704F] active:scale-[0.98] text-white text-[12.5px] font-semibold px-4 py-1.5 rounded-[6px] shadow-xs transition-all no-underline"
-              >
+              <span className="inline-flex items-center justify-center bg-[#01875F] hover:bg-[#01704F] active:scale-[0.98] text-white text-[12.5px] font-semibold px-4 py-1.5 rounded-[6px] shadow-xs transition-all">
                 Install App
-              </a>
+              </span>
 
               <button
                 type="button"
-                onClick={handleShare}
-                className="inline-flex items-center gap-1.5 text-[#01875F] hover:text-[#01704F] active:scale-95 text-[12px] font-semibold py-1 cursor-pointer transition-all bg-transparent border-0"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleShare();
+                }}
+                className="relative z-10 inline-flex items-center gap-1.5 text-[#01875F] hover:text-[#01704F] active:scale-95 text-[12px] font-semibold py-1 cursor-pointer transition-all bg-transparent border-0"
               >
                 <Share2 size={14} strokeWidth={2.2} />
                 <span>{copied ? "Copied!" : "Share"}</span>
@@ -287,7 +277,17 @@ export default function AndroidAppInstallBanner() {
               Discover, Buy, Sell, and Lease properties across India.
             </p>
           </div>
-        </div>
+        </a>
+
+        {/* Green Square Close Button (top-right, matching reference) */}
+        <button
+          type="button"
+          onClick={handleClose}
+          aria-label="Close app install notification"
+          className="absolute top-2 right-2 z-20 w-7 h-7 bg-[#38A852] hover:bg-[#2f9446] active:scale-95 text-white rounded-[2px] flex items-center justify-center transition-all cursor-pointer shadow-xs"
+        >
+          <X size={16} strokeWidth={2.2} />
+        </button>
       </div>
     </div>
   );
