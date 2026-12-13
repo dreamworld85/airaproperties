@@ -43,5 +43,13 @@
   "background_color": "#eefcff",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait"
+  "orientation": "portrait",
+  "prefer_related_applications": true,
+  "related_applications": [
+    {
+      "platform": "play",
+      "url": "https://play.google.com/store/apps/details?id=airaproperties.in",
+      "id": "airaproperties.in"
+    }
+  ]
 }

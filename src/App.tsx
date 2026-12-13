@@ -68,6 +68,7 @@ import AdminMetaLeads from "@/screens/Admin/MetaLeads";
 import AdminPushNotifications from "@/screens/Admin/PushNotifications";
 import WelcomePopup from "@/components/WelcomePopup";
 import PushNotificationModal from "@/components/PushNotificationModal";
+import AndroidAppInstallBanner from "@/components/AndroidAppInstallBanner";
 import RequestPropertyButton from "@/components/RequestPropertyButton";
 import CustomCodeInjector from "@/components/CustomCodeInjector";
 import SEOHead from "@/components/SEOHead";
@@ -264,6 +265,9 @@ export default function App() {
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
       </AddPropertyProvider>
+
+      {/* Android App Install Banner when opened on Android browser without the app */}
+      <AndroidAppInstallBanner />
 
       {/* Main page Welcome popup */}
       {(location.pathname === "/" || location.pathname === "/home") && (
