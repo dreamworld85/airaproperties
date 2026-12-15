@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Mail, Phone, MapPin } from "lucide-react";
 import { useBrand } from "@/lib/BrandContext";
 import { api } from "@/lib/api";
+import SocialLinks from "./SocialLinks";
 
 export default function DesktopFooter() {
   const navigate = useNavigate();
@@ -125,6 +126,7 @@ export default function DesktopFooter() {
               >
                 Contact Us
               </span>
+              <SocialLinks size="sm" className="pt-2" />
             </div>
           </div>
 

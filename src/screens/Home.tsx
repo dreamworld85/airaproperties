@@ -12,6 +12,7 @@ import { useBrand } from "@/lib/BrandContext";
 import { useNavigate } from "react-router-dom";
 import { INDIAN_STATES, getDistrictsForState, getAllDistricts } from "@/lib/indiaLocationData";
 import SupportChatPopup from "@/components/SupportChatPopup";
+import SocialLinks from "@/components/SocialLinks";
 
 const categories = [
   { label: "All", type: "All", icon: "/images/all-properties.svg" },
@@ -397,7 +398,7 @@ export default function Home() {
       {!loading && !error && (
         <>
           {searchQuery.trim() ? (
-            <section className="px-5 pb-12 mt-6 animate-fade-in">
+            <section className="px-5 pb-6 mt-6 animate-fade-in">
               <div className="flex items-center justify-between mb-3.5">
                 <div>
                   <h2 className="font-display font-semibold text-[16px] tracking-wide text-ink">
@@ -513,7 +514,7 @@ export default function Home() {
           )}
 
           {/* Explore Nearby Estates (general grid list) */}
-          <section className="px-5 pb-12 mt-8">
+          <section className="px-5 pb-6 mt-8">
             <div className="flex items-center justify-between mb-3.5">
               <h2 className="font-display font-semibold text-[16px] tracking-wide text-ink">Explore Nearby Estates</h2>
               <button 
@@ -532,6 +533,13 @@ export default function Home() {
             </>
           )}
         </>
+      )}
+
+      {/* Social Media Links - End of Mobile Page */}
+      {!loading && (
+        <div className="px-5 pt-2 pb-4 flex items-center justify-center">
+          <SocialLinks size="md" />
+        </div>
       )}
 
       {/* Bottom Sheet Filter Modal */}

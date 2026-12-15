@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import SocialLinks from "./SocialLinks";
 
 export default function Footer() {
   return (
@@ -47,6 +48,7 @@ export default function Footer() {
           <span className="text-gray-300">&bull;</span>
           <Link to="/contact-us" className="text-gray-900 hover:text-[#60A963] transition-colors">Support</Link>
         </div>
+        <SocialLinks size="sm" />
         <p className="text-[11px] text-gray-500 mt-2">
           &copy; {new Date().getFullYear()} Aira Properties. All rights reserved.
         </p>
