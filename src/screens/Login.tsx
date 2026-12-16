@@ -5,80 +5,22 @@ import { api, mediaUrl } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
 import { useBrand } from "@/lib/BrandContext";
 
-const countries = [
-  { code: "+91", name: "India", flag: "ðŸ‡®ðŸ‡³" },
-  { code: "+971", name: "UAE", flag: "ðŸ‡¦ðŸ‡ª" },
-  { code: "+966", name: "Saudi Arabia", flag: "ðŸ‡¸ðŸ‡¦" },
-  { code: "+968", name: "Oman", flag: "ðŸ‡´ðŸ‡²" },
-  { code: "+974", name: "Qatar", flag: "ðŸ‡¶ðŸ‡¦" },
-  { code: "+973", name: "Bahrain", flag: "ðŸ‡§ðŸ‡­" },
-  { code: "+965", name: "Kuwait", flag: "ðŸ‡°ðŸ‡¼" },
-  { code: "+1", name: "USA / Canada", flag: "ðŸ‡ºðŸ‡¸" },
-  { code: "+44", name: "UK", flag: "ðŸ‡¬ðŸ‡§" },
-  { code: "+65", name: "Singapore", flag: "ðŸ‡¸ðŸ‡¬" },
-  { code: "+61", name: "Australia", flag: "ðŸ‡¦ðŸ‡º" },
-  { code: "+60", name: "Malaysia", flag: "ðŸ‡²ðŸ‡¾" },
-  { code: "+49", name: "Germany", flag: "ðŸ‡©ðŸ‡ª" },
-  { code: "+33", name: "France", flag: "ðŸ‡«ðŸ‡·" },
-];
+const FIXED_COUNTRY_CODE = "+91";
 
-function detectUserCountry(): { code: string; name: string; flag: string } {
-  try {
-    if (typeof window !== "undefined") {
-      const savedCode = localStorage.getItem("sparrow_country_code");
-      const savedFlag = localStorage.getItem("sparrow_country_flag");
-      if (savedCode && savedFlag) {
-        const found = countries.find((c) => c.code === savedCode);
-        if (found) return found;
-      }
-    }
-
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    const locale = (navigator.language || (navigator.languages && navigator.languages[0]) || "").toUpperCase();
-
-    if (/Calcutta|Kolkata|India/i.test(tz) || locale.endsWith("-IN")) {
-      return { code: "+91", name: "India", flag: "ðŸ‡®ðŸ‡³" };
-    }
-    if (/Dubai/i.test(tz) || locale.endsWith("-AE")) {
-      return { code: "+971", name: "UAE", flag: "ðŸ‡¦ðŸ‡ª" };
-    }
-    if (/Riyadh/i.test(tz) || locale.endsWith("-SA")) {
-      return { code: "+966", name: "Saudi Arabia", flag: "ðŸ‡¸ðŸ‡¦" };
-    }
-    if (/Muscat/i.test(tz) || locale.endsWith("-OM")) {
-      return { code: "+968", name: "Oman", flag: "ðŸ‡´ðŸ‡²" };
-    }
-    if (/Qatar/i.test(tz) || locale.endsWith("-QA")) {
-      return { code: "+974", name: "Qatar", flag: "ðŸ‡¶ðŸ‡¦" };
-    }
-    if (/Bahrain/i.test(tz) || locale.endsWith("-BH")) {
-      return { code: "+973", name: "Bahrain", flag: "ðŸ‡§ðŸ‡­" };
-    }
-    if (/Kuwait/i.test(tz) || locale.endsWith("-KW")) {
-      return { code: "+965", name: "Kuwait", flag: "ðŸ‡°ðŸ‡¼" };
-    }
-    if (/Singapore/i.test(tz) || locale.endsWith("-SG")) {
-      return { code: "+65", name: "Singapore", flag: "ðŸ‡¸ðŸ‡¬" };
-    }
-    if (/London/i.test(tz) || locale.endsWith("-GB")) {
-      return { code: "+44", name: "UK", flag: "ðŸ‡¬ðŸ‡§" };
-    }
-    if (/Sydney|Melbourne|Brisbane|Perth|Adelaide|Australia/i.test(tz) || locale.endsWith("-AU")) {
-      return { code: "+61", name: "Australia", flag: "ðŸ‡¦ðŸ‡º" };
-    }
-    if (/New_York|Chicago|Denver|Los_Angeles|Toronto|America/i.test(tz) || locale.endsWith("-US") || locale.endsWith("-CA")) {
-      return { code: "+1", name: "USA / Canada", flag: "ðŸ‡ºðŸ‡¸" };
-    }
-    if (/Kuala_Lumpur|Malaysia/i.test(tz) || locale.endsWith("-MY")) {
-      return { code: "+60", name: "Malaysia", flag: "ðŸ‡²ðŸ‡¾" };
-    }
-    if (/Berlin|Germany/i.test(tz) || locale.endsWith("-DE")) {
-      return { code: "+49", name: "Germany", flag: "ðŸ‡©ðŸ‡ª" };
-    }
-  } catch (e) {
-    // ignore
-  }
-  return { code: "+91", name: "India", flag: "ðŸ‡®ðŸ‡³" };
+function IndiaPrefixBadge() {
+  return (
+    <div
+      className="shrink-0 h-11 bg-white rounded-none px-3 text-xs text-gray-800 flex items-center justify-center gap-1.5 border border-gray-300 select-none whitespace-nowrap font-bold shadow-2xs"
+      aria-label="India +91"
+    >
+      <img
+        src="/images/india.svg"
+        alt="India"
+        className="w-4 h-4 shrink-0 object-contain"
+      />
+      <span>IN +91</span>
+    </div>
+  );
 }
 
 /**
@@ -217,11 +159,8 @@ export default function Login() {
   const bgUrl = brandLoginBanner || (bannerUrl ? mediaUrl(bannerUrl) : "/kerala_house_login.jpg");
   const loadingBgUrl = brandLoadingBanner || (loadingBannerUrl ? mediaUrl(loadingBannerUrl) : "");
 
-  // Country Code Dropdown State
-  const [countryCode, setCountryCode] = useState(() => detectUserCountry().code);
-  const [countryFlag, setCountryFlag] = useState(() => detectUserCountry().flag);
-  const [countrySearch, setCountrySearch] = useState("");
-  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
+  // Fixed India country code
+  const countryCode = FIXED_COUNTRY_CODE;
 
   // Resend OTP countdown timer
   useEffect(() => {
@@ -357,41 +296,14 @@ export default function Login() {
     return () => window.removeEventListener("sparrow-banners-updated", handleBannersUpdated);
   }, []);
 
-  const selectCountry = (code: string, flag: string) => {
-    setCountryCode(code);
-    setCountryFlag(flag);
-    setShowCountryDropdown(false);
-    setCountrySearch("");
-    try {
-      localStorage.setItem("sparrow_country_code", code);
-      localStorage.setItem("sparrow_country_flag", flag);
-    } catch (e) {}
-  };
-
   const handlePhoneChange = (val: string) => {
     let cleaned = val.replace(/[^\d+]/g, "");
-
-    if (cleaned.startsWith("+")) {
-      const sortedCountries = [...countries].sort((a, b) => b.code.length - a.code.length);
-      for (const c of sortedCountries) {
-        if (cleaned.startsWith(c.code)) {
-          selectCountry(c.code, c.flag);
-          cleaned = cleaned.substring(c.code.length);
-          break;
-        }
-      }
-    } else {
-      const sortedCountries = [...countries].sort((a, b) => b.code.length - a.code.length);
-      for (const c of sortedCountries) {
-        const codeWithoutPlus = c.code.substring(1);
-        if (cleaned.startsWith(codeWithoutPlus) && cleaned.length > codeWithoutPlus.length + 5) {
-          selectCountry(c.code, c.flag);
-          cleaned = cleaned.substring(codeWithoutPlus.length);
-          break;
-        }
-      }
+    if (cleaned.startsWith("+91")) {
+      cleaned = cleaned.substring(3);
+    } else if (cleaned.startsWith("91") && cleaned.length > 10) {
+      cleaned = cleaned.substring(2);
     }
-    setPhone(cleaned);
+    setPhone(cleaned.replace(/\D/g, ""));
   };
 
   // Trigger Send OTP for Sign Up
@@ -816,15 +728,7 @@ export default function Login() {
               {/* Mobile Number with Country Code */}
               <div>
                 <div className="flex gap-2 relative w-full">
-                  <button
-                    type="button"
-                    onClick={() => setShowCountryDropdown(!showCountryDropdown)}
-                    className="w-24 shrink-0 h-11 bg-white rounded-none px-2 text-xs text-charcoal flex items-center justify-center gap-1 hover:bg-slate-50 border border-gray-300 select-none whitespace-nowrap cursor-pointer font-bold transition-all shadow-2xs"
-                    title="Select Country Code"
-                  >
-                    <span className="text-sm leading-none">{countryFlag}</span>
-                    <span className="font-semibold text-charcoal">{countryCode}</span>
-                  </button>
+                  <IndiaPrefixBadge />
 
                   <div className="flex-1 min-w-0 h-11 flex items-center bg-white rounded-none px-3 border border-gray-300 gap-2 shadow-2xs focus-within:border-[#0F5B5C] transition-all">
                     <Phone size={14} className="text-slate-400 shrink-0" />
@@ -838,47 +742,6 @@ export default function Login() {
                       className="w-full min-w-0 bg-transparent text-xs outline-none text-charcoal font-semibold placeholder:text-slate-400"
                     />
                   </div>
-
-                  {showCountryDropdown && (
-                    <>
-                      <div 
-                        className="fixed inset-0 z-40" 
-                        onClick={() => setShowCountryDropdown(false)} 
-                      />
-                      <div className="absolute left-0 top-[48px] w-64 bg-white border border-[#59AD63]/30 rounded-none p-2.5 z-50 shadow-2xl flex flex-col gap-2">
-                        <input
-                          type="text"
-                          placeholder="Search country name or code..."
-                          value={countrySearch}
-                          onChange={(e) => setCountrySearch(e.target.value)}
-                          className="w-full bg-slate-50 border border-[#59AD63]/30 rounded-none px-2.5 py-1.5 text-[11px] text-charcoal placeholder-charcoal/30 focus:outline-none focus:border-[#0F5B5C]"
-                          autoFocus
-                        />
-                        <div className="flex flex-col gap-0.5 max-h-48 overflow-y-auto no-scrollbar">
-                          {countries
-                            .filter(
-                              (c) =>
-                                c.name.toLowerCase().includes(countrySearch.toLowerCase()) ||
-                                c.code.includes(countrySearch)
-                            )
-                            .map((c) => (
-                              <button
-                                key={c.code}
-                                type="button"
-                                onClick={() => selectCountry(c.code, c.flag)}
-                                className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-none hover:bg-slate-50 text-charcoal text-[11px] font-semibold transition-colors cursor-pointer"
-                              >
-                                <span className="flex items-center gap-2">
-                                  <span className="text-sm">{c.flag}</span>
-                                  <span>{c.name}</span>
-                                </span>
-                                <span className="text-slate-500 font-mono text-[10px]">{c.code}</span>
-                              </button>
-                            ))}
-                        </div>
-                      </div>
-                    </>
-                  )}
                 </div>
                 <p className="text-[12px] text-slate-500 font-medium mt-2 pl-1 select-none">
                   You will receive an OTP on this number.
@@ -960,14 +823,7 @@ export default function Login() {
 
               {/* Mobile Number with Country Code (aligned with send OTP button) */}
               <div className="flex gap-2 relative w-full">
-                <button
-                  type="button"
-                  onClick={() => setShowCountryDropdown(!showCountryDropdown)}
-                  className="w-24 shrink-0 h-11 bg-white rounded-none px-2 text-xs text-charcoal flex items-center justify-center gap-1 hover:bg-slate-50 border border-gray-300 select-none whitespace-nowrap cursor-pointer font-bold transition-all shadow-2xs"
-                  title="Select Country Code"
-                >
-                  <span className="font-bold text-gray-800">IN {countryCode}</span>
-                </button>
+                <IndiaPrefixBadge />
 
                 <div className="flex-1 min-w-0 h-11 flex items-center bg-white rounded-none px-3 border border-gray-300 gap-2 shadow-2xs focus-within:border-[#0F5B5C] transition-all">
                   <Phone size={14} className="text-slate-400 shrink-0" />
@@ -982,47 +838,6 @@ export default function Login() {
                     className="w-full min-w-0 bg-transparent text-xs outline-none text-charcoal font-semibold placeholder:text-slate-400"
                   />
                 </div>
-
-                {showCountryDropdown && (
-                  <>
-                    <div 
-                      className="fixed inset-0 z-40" 
-                      onClick={() => setShowCountryDropdown(false)} 
-                    />
-                    <div className="absolute left-0 top-[48px] w-64 bg-white border border-gray-300 rounded-none p-2 z-50 shadow-2xl flex flex-col gap-2">
-                      <input
-                        type="text"
-                        placeholder="Search country name or code..."
-                        value={countrySearch}
-                        onChange={(e) => setCountrySearch(e.target.value)}
-                        className="w-full bg-slate-50 border border-gray-300 rounded-none px-2.5 py-1.5 text-[11px] text-charcoal placeholder-charcoal/30 focus:outline-none focus:border-[#0F5B5C]"
-                        autoFocus
-                      />
-                      <div className="flex flex-col gap-0.5 max-h-48 overflow-y-auto no-scrollbar">
-                        {countries
-                          .filter(
-                            (c) =>
-                              c.name.toLowerCase().includes(countrySearch.toLowerCase()) ||
-                              c.code.includes(countrySearch)
-                          )
-                          .map((c) => (
-                            <button
-                              key={c.code}
-                              type="button"
-                              onClick={() => selectCountry(c.code, c.flag)}
-                              className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-none hover:bg-slate-50 text-charcoal text-[11px] font-semibold transition-colors cursor-pointer"
-                            >
-                              <span className="flex items-center gap-2">
-                                <span className="text-sm">{c.flag}</span>
-                                <span>{c.name}</span>
-                              </span>
-                              <span className="text-slate-500 font-mono text-[10px]">{c.code}</span>
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  </>
-                )}
               </div>
 
               {/* Error Message */}
@@ -1075,14 +890,7 @@ export default function Login() {
               {/* Mobile Number with Country Code */}
               {loginMethod === "phone" && (
                 <div className="flex gap-2 relative w-full">
-                  <button
-                    type="button"
-                    onClick={() => setShowCountryDropdown(!showCountryDropdown)}
-                    className="w-24 shrink-0 h-11 bg-white rounded-none px-2 text-xs text-charcoal flex items-center justify-center gap-1 hover:bg-slate-50 border border-gray-300 select-none whitespace-nowrap cursor-pointer font-bold transition-all shadow-2xs"
-                    title="Select Country Code"
-                  >
-                    <span className="font-bold text-gray-800">IN {countryCode}</span>
-                  </button>
+                  <IndiaPrefixBadge />
 
                   <div className="flex-1 min-w-0 h-11 flex items-center bg-white rounded-none px-3 border border-gray-300 gap-2 shadow-2xs focus-within:border-[#0F5B5C] transition-all">
                     <Phone size={14} className="text-slate-400 shrink-0" />
@@ -1096,47 +904,6 @@ export default function Login() {
                       className="w-full min-w-0 bg-transparent text-xs outline-none text-charcoal font-semibold placeholder:text-slate-400"
                     />
                   </div>
-
-                  {showCountryDropdown && (
-                    <>
-                      <div 
-                        className="fixed inset-0 z-40" 
-                        onClick={() => setShowCountryDropdown(false)} 
-                      />
-                      <div className="absolute left-0 top-[48px] w-64 bg-white border border-gray-300 rounded-none p-2 z-50 shadow-2xl flex flex-col gap-2">
-                        <input
-                          type="text"
-                          placeholder="Search country name or code..."
-                          value={countrySearch}
-                          onChange={(e) => setCountrySearch(e.target.value)}
-                          className="w-full bg-slate-50 border border-gray-300 rounded-none px-2.5 py-1.5 text-[11px] text-charcoal placeholder-charcoal/30 focus:outline-none focus:border-[#0F5B5C]"
-                          autoFocus
-                        />
-                        <div className="flex flex-col gap-0.5 max-h-48 overflow-y-auto no-scrollbar">
-                          {countries
-                            .filter(
-                              (c) =>
-                                c.name.toLowerCase().includes(countrySearch.toLowerCase()) ||
-                                c.code.includes(countrySearch)
-                            )
-                            .map((c) => (
-                              <button
-                                key={c.code}
-                                type="button"
-                                onClick={() => selectCountry(c.code, c.flag)}
-                                className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-none hover:bg-slate-50 text-charcoal text-[11px] font-semibold transition-colors cursor-pointer"
-                              >
-                                <span className="flex items-center gap-2">
-                                  <span className="text-sm">{c.flag}</span>
-                                  <span>{c.name}</span>
-                                </span>
-                                <span className="text-slate-500 font-mono text-[10px]">{c.code}</span>
-                              </button>
-                            ))}
-                        </div>
-                      </div>
-                    </>
-                  )}
                 </div>
               )}
 
@@ -1240,14 +1007,7 @@ export default function Login() {
               {forgotMethod === "phone" ? (
                 <div>
                   <div className="flex gap-2 relative w-full">
-                    <button
-                      type="button"
-                      onClick={() => setShowCountryDropdown(!showCountryDropdown)}
-                      className="w-24 shrink-0 h-11 bg-white rounded-none px-2 text-xs text-charcoal flex items-center justify-center gap-1 hover:bg-slate-50 border border-gray-300 select-none whitespace-nowrap cursor-pointer font-bold transition-all shadow-2xs"
-                    >
-                      <span className="text-sm leading-none">{countryFlag}</span>
-                      <span className="font-semibold text-charcoal">{countryCode}</span>
-                    </button>
+                    <IndiaPrefixBadge />
 
                     <div className="flex-1 min-w-0 h-11 flex items-center bg-white rounded-none px-3 border border-gray-300 gap-2 shadow-2xs focus-within:border-[#0F5B5C] transition-all">
                       <Phone size={14} className="text-slate-400 shrink-0" />
