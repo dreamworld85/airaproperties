@@ -65,6 +65,25 @@ export function cleanAgencyAddress(
   return addr || district?.trim() || "Kerala, India";
 }
 
+export function getAgencyLogoCandidates(
+  avatarUrl?: string | null,
+  agencyLogoUrl?: string | null
+): string[] {
+  const isLocalUpload = (u?: string | null) =>
+    Boolean(u && (u.startsWith("/uploads/") || u.includes("/uploads/")));
+  const raw = isLocalUpload(avatarUrl)
+    ? [avatarUrl, agencyLogoUrl]
+    : [agencyLogoUrl, avatarUrl];
+  return Array.from(
+    new Set(
+      raw
+        .filter((u): u is string => Boolean(u && u.trim()))
+        .map((u) => mediaUrl(u))
+        .filter(Boolean)
+    )
+  );
+}
+
 const DEFAULT_AGENCY_BANNER =
   "https://images.unsplash.com/photo-1582407947304-fd86f028f716?w=1600&auto=format&fit=crop&q=80";
 
@@ -79,6 +98,7 @@ export default function AgencyProfile() {
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [copied, setCopied] = useState(false);
+  const [logoIndex, setLogoIndex] = useState(0);
   const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 1000);
 
   useEffect(() => {
@@ -90,6 +110,7 @@ export default function AgencyProfile() {
   useEffect(() => {
     if (!agencyIdentifier) return;
     setLoading(true);
+    setLogoIndex(0);
 
     api.fetchPublicProfile(agencyIdentifier)
       .then(async (p) => {
@@ -155,11 +176,8 @@ export default function AgencyProfile() {
     : undefined;
 
   const bannerImg = profile.agencyBannerUrl ? mediaUrl(profile.agencyBannerUrl) : DEFAULT_AGENCY_BANNER;
-  const logoImg = profile.agencyLogoUrl
-    ? mediaUrl(profile.agencyLogoUrl)
-    : profile.avatarUrl
-    ? mediaUrl(profile.avatarUrl)
-    : null;
+  const logoCandidates = getAgencyLogoCandidates(profile.avatarUrl, profile.agencyLogoUrl);
+  const logoImg = logoCandidates[logoIndex] || null;
 
   const agencyAddressText = cleanAgencyAddress(
     profile.agencyAddress || profile.location,
@@ -226,6 +244,7 @@ export default function AgencyProfile() {
                       src={logoImg}
                       alt={profile.name}
                       className="w-full h-full object-cover"
+                      onError={() => setLogoIndex((prev) => prev + 1)}
                     />
                   ) : (
                     <Building2 size={42} className="text-gray-700" />
@@ -375,7 +394,12 @@ export default function AgencyProfile() {
             <div className="flex items-center gap-3">
               <div className="w-16 h-16 rounded-xl overflow-hidden bg-white/95 border border-white/60 shadow-md flex items-center justify-center shrink-0">
                 {logoImg ? (
-                  <img src={logoImg} alt={profile.name} className="w-full h-full object-cover" />
+                  <img
+                    src={logoImg}
+                    alt={profile.name}
+                    className="w-full h-full object-cover"
+                    onError={() => setLogoIndex((prev) => prev + 1)}
+                  />
                 ) : (
                   <Building2 size={26} className="text-gray-700" />
                 )}

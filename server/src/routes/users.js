@@ -209,7 +209,10 @@ router.post("/me/avatar", requireAuth, upload.single("avatar"), async (req, res)
       return res.status(400).json({ error: "No file uploaded" });
     }
     const avatarUrl = `/uploads/${req.file.filename}`;
-    await pool.query("UPDATE users SET avatar_url = ? WHERE id = ?", [avatarUrl, req.userId]);
+    await pool.query(
+      "UPDATE users SET avatar_url = ?, agency_logo_url = CASE WHEN LOWER(role) = 'agency' THEN ? ELSE agency_logo_url END WHERE id = ?",
+      [avatarUrl, avatarUrl, req.userId]
+    );
     
     const [rows] = await pool.query("SELECT * FROM users WHERE id = ?", [req.userId]);
     const accessCheck = await checkUserAccess(req.userId);

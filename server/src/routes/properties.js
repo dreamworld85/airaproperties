@@ -787,7 +787,10 @@ router.post("/", requireAuth, upload.any(), optimizeImages, async (req, res) => 
         updateFields.push("name = ?");
         updateVals.push(agencyName);
       }
-      if (agencyLogoUrl) {
+      if (logoFile && agencyLogoUrl) {
+        updateFields.push("agency_logo_url = ?", "avatar_url = ?");
+        updateVals.push(agencyLogoUrl, agencyLogoUrl);
+      } else if (agencyLogoUrl) {
         updateFields.push("agency_logo_url = ?");
         updateVals.push(agencyLogoUrl);
       }
@@ -1323,8 +1326,14 @@ router.delete("/:id", requireAuth, async (req, res) => {
 
     if (agencyLogoUrl) {
       try {
-        const [usersWithLogo] = await pool.query("SELECT id FROM users WHERE agency_logo_url = ?", [agencyLogoUrl]);
-        const [otherPropsWithLogo] = await pool.query("SELECT id FROM properties WHERE agency_logo_url = ? AND id != ?", [agencyLogoUrl, req.params.id]);
+        const [usersWithLogo] = await pool.query(
+          "SELECT id FROM users WHERE agency_logo_url = ? OR avatar_url = ?",
+          [agencyLogoUrl, agencyLogoUrl]
+        );
+        const [otherPropsWithLogo] = await pool.query(
+          "SELECT id FROM properties WHERE agency_logo_url = ? AND id != ?",
+          [agencyLogoUrl, req.params.id]
+        );
         if (usersWithLogo.length === 0 && otherPropsWithLogo.length === 0) {
           await deleteUploadedFile(agencyLogoUrl);
         }

@@ -1214,9 +1214,7 @@ router.delete("/properties/:id", async (req, res) => {
     const [mediaFiles] = await conn.query("SELECT url FROM property_media WHERE property_id = ?", [id]);
 
     const pathsToDelete = [];
-    if (property && property.agency_logo_url) {
-      pathsToDelete.push(property.agency_logo_url);
-    }
+    const agencyLogoToCheck = property?.agency_logo_url || null;
     for (const m of mediaFiles) {
       if (m.url) pathsToDelete.push(m.url);
     }
@@ -1246,6 +1244,25 @@ router.delete("/properties/:id", async (req, res) => {
     for (const relativePath of pathsToDelete) {
       if (relativePath) {
         await deleteUploadedFile(relativePath);
+      }
+    }
+
+    // Only delete agency logo file if no user profile or other property still references it
+    if (agencyLogoToCheck) {
+      try {
+        const [usersWithLogo] = await pool.query(
+          "SELECT id FROM users WHERE agency_logo_url = ? OR avatar_url = ?",
+          [agencyLogoToCheck, agencyLogoToCheck]
+        );
+        const [otherPropsWithLogo] = await pool.query(
+          "SELECT id FROM properties WHERE agency_logo_url = ?",
+          [agencyLogoToCheck]
+        );
+        if (usersWithLogo.length === 0 && otherPropsWithLogo.length === 0) {
+          await deleteUploadedFile(agencyLogoToCheck);
+        }
+      } catch (logoErr) {
+        console.error("Failed to check/delete agency logo:", logoErr);
       }
     }
 

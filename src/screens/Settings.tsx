@@ -24,7 +24,7 @@ import DesktopFooter from "@/components/DesktopFooter";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
 import StatusBadge from "@/components/StatusBadge";
-import { toSlug, cleanAgencyAddress } from "./AgencyProfile";
+import { toSlug, cleanAgencyAddress, getAgencyLogoCandidates } from "./AgencyProfile";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&q=80";
@@ -72,6 +72,14 @@ export default function Settings() {
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [bannerSuccess, setBannerSuccess] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
+  const [logoIndex, setLogoIndex] = useState(0);
+
+  const logoCandidates = getAgencyLogoCandidates(user?.avatarUrl, user?.agencyLogoUrl);
+  const previewLogoImg = logoCandidates[logoIndex] || null;
+
+  useEffect(() => {
+    setLogoIndex(0);
+  }, [user?.avatarUrl, user?.agencyLogoUrl]);
 
   const [properties, setProperties] = useState<ApiProperty[]>([]);
   const [loading, setLoading] = useState(true);
@@ -287,8 +295,13 @@ export default function Settings() {
             {/* Overlaid Banner Badge and Details */}
             <div className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 z-10 flex items-center gap-3.5 text-white drop-shadow-md">
               <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden bg-white/95 border-2 border-white/80 shadow-md flex items-center justify-center shrink-0">
-                {user?.agencyLogoUrl ? (
-                  <img src={mediaUrl(user.agencyLogoUrl)} alt={user.name} className="w-full h-full object-cover" />
+                {previewLogoImg ? (
+                  <img
+                    src={previewLogoImg}
+                    alt={user?.name || "Agency"}
+                    className="w-full h-full object-cover"
+                    onError={() => setLogoIndex((prev) => prev + 1)}
+                  />
                 ) : (
                   <Building2 size={24} className="text-gray-700" />
                 )}
