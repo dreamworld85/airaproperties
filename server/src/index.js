@@ -1880,86 +1880,345 @@ function escapeHtml(str) {
     .replace(/'/g, "&#039;");
 }
 
-// GET /api/share/property/:id - Dynamic SSR OpenGraph card for Facebook, WhatsApp, Twitter, etc.
-app.get("/api/share/property/:id", async (req, res) => {
+function formatIndianPrice(price) {
+  const num = Number(price);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  if (num >= 10000000) {
+    const cr = (num / 10000000).toFixed(2).replace(/\.?0+$/, "");
+    return `₹${cr} Cr`;
+  }
+  if (num >= 100000) {
+    const lac = (num / 100000).toFixed(2).replace(/\.?0+$/, "");
+    return `₹${lac} L`;
+  }
+  return `₹${Math.round(num).toLocaleString("en-IN")}`;
+}
+
+function buildCleanPropertyLocation(property) {
+  const rawAddress = String(property.address || "").trim();
+  const isMaskedAddress = /exact location hidden|log in to view|login to view|hidden/i.test(rawAddress);
+  const cleanAddress = isMaskedAddress ? "" : rawAddress;
+  const district = String(property.district || "").trim();
+  const state = String(property.state || "").trim();
+
+  const parts = [];
+  for (const part of [cleanAddress, district, state]) {
+    if (!part) continue;
+    const lower = part.toLowerCase();
+    if (!parts.some((existing) => existing.toLowerCase() === lower || existing.toLowerCase().includes(lower))) {
+      parts.push(part);
+    }
+  }
+  return parts.length > 0 ? parts.join(", ") : "Kerala";
+}
+
+function getRequestOrigin(req) {
+  const forwardedProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+  const proto = forwardedProto || req.protocol || "http";
+  const host = req.headers["x-forwarded-host"] || req.get("host") || `localhost:${process.env.PORT || 4000}`;
+  return `${proto}://${host}`;
+}
+
+async function fetchPropertyForShare(id) {
+  const numericId = Number(id);
+  if (!Number.isInteger(numericId) || numericId <= 0) return null;
+
   try {
-    const { id } = req.params;
     const [[property]] = await pool.query(
       `SELECT p.*, u.name as uploader_name, u.phone as uploader_phone
        FROM properties p
        LEFT JOIN users u ON p.owner_id = u.id
        WHERE p.id = ?`,
-      [id]
+      [numericId]
     );
+
+    if (!property) return null;
+
+    // Always pick the first attached IMAGE (never a video)
+    const [mediaRows] = await pool.query(
+      "SELECT url FROM property_media WHERE property_id = ? AND media_type = 'image' ORDER BY sort_order ASC, id ASC LIMIT 1",
+      [numericId]
+    );
+
+    return {
+      ...property,
+      firstImageUrl: mediaRows.length > 0 ? mediaRows[0].url : null,
+    };
+  } catch (dbErr) {
+    // Local dev fallback when local MySQL isn't running: read live public property metadata
+    if (!process.cwd().includes("api.airaproperties.in")) {
+      try {
+        const resp = await fetch(`https://api.airaproperties.in/api/properties/${numericId}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && !data.error) {
+            return {
+              id: data.id || numericId,
+              title: data.title,
+              property_type: data.propertyType || data.property_type,
+              purpose: data.purpose,
+              price: data.price,
+              address: data.address,
+              district: data.district,
+              state: data.state,
+              area_sqft: data.areaSqft || data.area_sqft,
+              area_unit: data.areaUnit || data.area_unit,
+              bedrooms: data.bedrooms,
+              bathrooms: data.bathrooms,
+              contact_number: data.contactNumber || data.contact_number,
+              whatsapp_number: data.whatsappNumber || data.whatsapp_number,
+              uploader_phone: data.ownerPhone || data.uploader_phone,
+              firstImageUrl: Array.isArray(data.images) && data.images.length > 0 ? data.images[0] : null,
+            };
+          }
+        }
+      } catch (_fallbackErr) {
+        // Ignore fallback failure
+      }
+    }
+    throw dbErr;
+  }
+}
+
+function findLocalUploadPath(filename) {
+  const safeName = path.basename(filename);
+  const searchPaths = [
+    path.join(uploadsDir, safeName),
+    path.join(__dirname, "uploads", safeName),
+    path.join(process.cwd(), "server", "src", "uploads", safeName),
+    path.join(process.cwd(), "server", "uploads", safeName),
+    path.join(path.resolve("server/src/uploads"), safeName),
+    path.join(path.resolve("server/uploads"), safeName),
+    path.join(path.resolve("src/uploads"), safeName),
+    path.join(path.resolve("uploads"), safeName),
+    path.join(process.cwd(), "src", "uploads", safeName),
+    path.join(process.cwd(), "uploads", safeName),
+    path.join(hostingerUploadsDir, safeName),
+  ];
+  for (const p of searchPaths) {
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+async function resolveImageBufferForOg(rawUrl) {
+  if (rawUrl) {
+    if (/^https?:\/\//i.test(rawUrl)) {
+      try {
+        const parsed = new URL(rawUrl);
+        if (parsed.pathname.startsWith("/uploads/")) {
+          const localMatch = findLocalUploadPath(path.basename(parsed.pathname));
+          if (localMatch) return fs.readFileSync(localMatch);
+        }
+      } catch {}
+      try {
+        const resp = await fetch(rawUrl);
+        if (resp.ok) {
+          return Buffer.from(await resp.arrayBuffer());
+        }
+      } catch {}
+    } else {
+      const localMatch = findLocalUploadPath(path.basename(rawUrl));
+      if (localMatch) return fs.readFileSync(localMatch);
+      // Fallback to live uploads server in local dev
+      if (!process.cwd().includes("api.airaproperties.in")) {
+        try {
+          const remoteUrl = `https://api.airaproperties.in${rawUrl.startsWith("/") ? "" : "/"}${rawUrl}`;
+          const resp = await fetch(remoteUrl);
+          if (resp.ok) {
+            return Buffer.from(await resp.arrayBuffer());
+          }
+        } catch {}
+      }
+    }
+  }
+
+  // Fallback banner/logo from local public or dist folder
+  const fallbackPaths = [
+    path.join(process.cwd(), "public", "kerala_house_banner.jpg"),
+    path.join(process.cwd(), "dist", "kerala_house_banner.jpg"),
+    path.join(process.cwd(), "public", "brand_logo-web.png"),
+    path.join(process.cwd(), "dist", "brand_logo-web.png"),
+  ];
+  for (const fp of fallbackPaths) {
+    if (fs.existsSync(fp)) return fs.readFileSync(fp);
+  }
+  return null;
+}
+
+function buildPropertyShareMeta(property, origin, pageUrl) {
+  const id = property.id;
+  const pType = String(property.property_type || property.propertyType || "Property").trim();
+  const pPurpose = String(property.purpose || "For Sale").trim();
+  const pLocation = buildCleanPropertyLocation(property);
+  const shortLocation = String(property.district || property.state || pLocation || "Kerala").trim();
+  const pPrice = formatIndianPrice(property.price);
+
+  // Title highlights Property Type, Location, and Price right up front
+  const ogTitle = `${pType} in ${shortLocation}${pPrice ? ` • ${pPrice}` : ""} | Aira Properties`;
+
+  // Description highlights Property Type, Location, Price, Purpose, and listing title
+  const descParts = [
+    `${pType} (${pPurpose})`,
+    `Location: ${pLocation}`,
+  ];
+  if (pPrice) descParts.push(`Price: ${pPrice}`);
+  if (property.title) {
+    const cleanTitle = String(property.title).trim();
+    if (cleanTitle && cleanTitle.toLowerCase() !== `${pType} in ${shortLocation}`.toLowerCase()) {
+      descParts.push(cleanTitle);
+    }
+  }
+  const ogDesc = `${descParts.join(" • ")} | Aira Properties`;
+
+  const imageVersion = property.firstImageUrl
+    ? encodeURIComponent(path.parse(String(property.firstImageUrl)).name.replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 24))
+    : "default";
+
+  // Serve WhatsApp/social-compatible 1200x630 JPEG of the first attached property image
+  const imageOrigin = origin.includes("localhost") || origin.includes("127.0.0.1") || origin.includes("api.airaproperties.in")
+    ? origin
+    : "https://api.airaproperties.in";
+  const ogImageUrl = `${imageOrigin}/api/share/property/${id}/image.jpg?v=${imageVersion}`;
+
+  return {
+    pType,
+    pPurpose,
+    pLocation,
+    shortLocation,
+    pPrice,
+    ogTitle,
+    ogDesc,
+    ogImageUrl,
+    pageUrl,
+  };
+}
+
+function stripStaticSeoMeta(html) {
+  return html
+    .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, "")
+    .replace(/<meta\s+[^>]*name=["']description["'][^>]*\/?>/gi, "")
+    .replace(/<meta\s+[^>]*property=["']og:[^"']*["'][^>]*\/?>/gi, "")
+    .replace(/<meta\s+[^>]*name=["']twitter:[^"']*["'][^>]*\/?>/gi, "")
+    .replace(/<link\s+[^>]*rel=["']canonical["'][^>]*\/?>/gi, "");
+}
+
+function buildPropertyMetaTagsHtml(meta) {
+  const safeTitle = escapeHtml(meta.ogTitle);
+  const safeDesc = escapeHtml(meta.ogDesc);
+  const safeImage = escapeHtml(meta.ogImageUrl);
+  const safeUrl = escapeHtml(meta.pageUrl);
+  const isHttps = meta.ogImageUrl.startsWith("https://");
+
+  return `
+    <title>${safeTitle}</title>
+    <meta name="description" content="${safeDesc}" />
+    <link rel="canonical" href="${safeUrl}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Aira Properties" />
+    <meta property="og:url" content="${safeUrl}" />
+    <meta property="og:title" content="${safeTitle}" />
+    <meta property="og:description" content="${safeDesc}" />
+    <meta property="og:image" content="${safeImage}" />
+    ${isHttps ? `<meta property="og:image:secure_url" content="${safeImage}" />` : ""}
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${safeTitle}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="${safeUrl}" />
+    <meta name="twitter:title" content="${safeTitle}" />
+    <meta name="twitter:description" content="${safeDesc}" />
+    <meta name="twitter:image" content="${safeImage}" />
+  `;
+}
+
+// GET /api/share/property/:id/image.jpg - WhatsApp/Facebook/Twitter-ready 1200x630 JPEG of the first attached photo
+app.get(["/api/share/property/:id/image.jpg", "/api/share/property/:id/image"], async (req, res) => {
+  try {
+    const { id } = req.params;
+    const property = await fetchPropertyForShare(id);
+    const rawUrl = property?.firstImageUrl || null;
+
+    const ogCacheDir = path.join(uploadsDir, "og");
+    const safeKey = rawUrl
+      ? path.basename(String(rawUrl)).replace(/[^a-zA-Z0-9._-]/g, "_")
+      : "fallback";
+    const cacheFilePath = path.join(ogCacheDir, `prop_${id}_${safeKey}.jpg`);
+
+    if (fs.existsSync(cacheFilePath) && fs.statSync(cacheFilePath).size > 0) {
+      res.setHeader("Content-Type", "image/jpeg");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      return res.sendFile(cacheFilePath);
+    }
+
+    const imgBuffer = await resolveImageBufferForOg(rawUrl);
+    if (!imgBuffer) {
+      return res.status(404).send("Image not found");
+    }
+
+    const jpegBuffer = await sharp(imgBuffer)
+      .rotate()
+      .resize(1200, 630, { fit: "cover", position: "centre" })
+      .jpeg({ quality: 82, progressive: true })
+      .toBuffer();
+
+    try {
+      if (!fs.existsSync(ogCacheDir)) fs.mkdirSync(ogCacheDir, { recursive: true });
+      fs.writeFileSync(cacheFilePath, jpegBuffer);
+    } catch (_cacheErr) {
+      // Non-fatal if cache write fails
+    }
+
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    return res.send(jpegBuffer);
+  } catch (err) {
+    console.error("OG IMAGE ERROR:", err);
+    return res.status(500).send("Failed to generate share image");
+  }
+});
+
+// GET /api/share/property/:id - Dynamic SSR OpenGraph card for Facebook, WhatsApp, Twitter, etc.
+app.get("/api/share/property/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const property = await fetchPropertyForShare(id);
 
     if (!property) {
       return res.redirect("https://airaproperties.in");
     }
 
-    // Fetch primary image
-    const [mediaRows] = await pool.query(
-      "SELECT url FROM property_media WHERE property_id = ? ORDER BY sort_order ASC LIMIT 1",
-      [id]
-    );
-
-    let imageUrl = "https://airaproperties.in/images/aira-main-logo.png";
-    if (mediaRows.length > 0 && mediaRows[0].url) {
-      const rawUrl = mediaRows[0].url;
-      if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) {
-        imageUrl = rawUrl;
-      } else {
-        imageUrl = `https://api.airaproperties.in${rawUrl.startsWith("/") ? "" : "/"}${rawUrl}`;
-      }
-    }
-
-    const pType = property.property_type || "Property";
-    const pLocation = [property.address, property.district, property.state].filter(Boolean).join(", ");
-    const contact = property.contact_number || property.whatsapp_number || property.uploader_phone || "";
-    const contactText = contact ? ` • Contact: ${contact}` : "";
-    const pPrice = property.price ? `₹${Number(property.price).toLocaleString("en-IN")}` : "";
-    const pTitle = `${pType} in ${property.district || property.state || "Kerala"} - ${property.title}`;
-    const pDesc = `${pTitle} • ${pPrice} • ${property.purpose || "For Sale"} • Location: ${pLocation}${contactText} • Aira Properties`;
-    const targetUrl = `https://airaproperties.in/property/${id}`;
+    const reqOrigin = getRequestOrigin(req);
+    const isLocalHost = reqOrigin.includes("localhost") || reqOrigin.includes("127.0.0.1");
+    const targetUrl = isLocalHost
+      ? `${reqOrigin}/property/${id}`
+      : `https://airaproperties.in/property/${id}`;
+    const meta = buildPropertyShareMeta(property, reqOrigin, targetUrl);
 
     res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${escapeHtml(pTitle)}</title>
-
-  <!-- Open Graph / Facebook -->
-  <meta property="og:type" content="article" />
-  <meta property="og:site_name" content="Aira Properties" />
-  <meta property="og:url" content="${targetUrl}" />
-  <meta property="og:title" content="${escapeHtml(pTitle)}" />
-  <meta property="og:description" content="${escapeHtml(pDesc)}" />
-  <meta property="og:image" content="${imageUrl}" />
-  <meta property="og:image:secure_url" content="${imageUrl}" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="${escapeHtml(pTitle)}" />
-
-  <!-- Twitter -->
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:url" content="${targetUrl}" />
-  <meta name="twitter:title" content="${escapeHtml(pTitle)}" />
-  <meta name="twitter:description" content="${escapeHtml(pDesc)}" />
-  <meta name="twitter:image" content="${imageUrl}" />
+  ${buildPropertyMetaTagsHtml(meta)}
 
   <!-- Instant Browser Redirect to Property Page -->
-  <meta http-equiv="refresh" content="0;url=${targetUrl}" />
+  <meta http-equiv="refresh" content="0;url=${escapeHtml(targetUrl)}" />
   <script>
-    window.location.replace("${targetUrl}");
+    window.location.replace(${JSON.stringify(targetUrl)});
   </script>
 </head>
 <body style="font-family: system-ui, -apple-system, sans-serif; background: #FAF8F3; padding: 40px; text-align: center; color: #0F3D3E;">
   <div style="max-width: 450px; margin: 0 auto; background: white; padding: 24px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
-    <img src="${imageUrl}" style="width: 100%; height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 16px;" alt="Property" />
-    <h2 style="margin: 0 0 8px 0; font-size: 18px;">${escapeHtml(pTitle)}</h2>
-    <p style="margin: 0 0 16px 0; font-size: 14px; color: #666;">${escapeHtml(pDesc)}</p>
-    <a href="${targetUrl}" style="display: inline-block; background: #1B5E4F; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">View Property on Aira Properties</a>
+    <img src="${escapeHtml(meta.ogImageUrl)}" style="width: 100%; height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 16px;" alt="${escapeHtml(meta.ogTitle)}" />
+    <h2 style="margin: 0 0 8px 0; font-size: 18px;">${escapeHtml(meta.ogTitle)}</h2>
+    <p style="margin: 0 0 16px 0; font-size: 14px; color: #666;">${escapeHtml(meta.ogDesc)}</p>
+    <a href="${escapeHtml(targetUrl)}" style="display: inline-block; background: #1B5E4F; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: bold;">View Property on Aira Properties</a>
   </div>
 </body>
 </html>`);
@@ -2419,6 +2678,46 @@ app.get(["/brand_logo.png", "/brand_logo-web.png"], async (req, res, next) => {
 if (activeDistDir) {
   console.log(`Serving static frontend build from: ${activeDistDir}`);
   app.use(express.static(activeDistDir));
+
+  // Inject dynamic OpenGraph / Twitter meta tags directly on /property/:id so sharing
+  // http://localhost:4000/property/:id or https://.../property/:id shows the property's
+  // first image, property type, location, and price on WhatsApp and all social platforms.
+  app.get("/property/:id", async (req, res, next) => {
+    const { id } = req.params;
+    if (!/^\d+$/.test(String(id || ""))) {
+      return next();
+    }
+    const indexHtmlPath = path.join(activeDistDir, "index.html");
+    if (!fs.existsSync(indexHtmlPath)) {
+      return next();
+    }
+    try {
+      const property = await fetchPropertyForShare(id);
+      if (!property) {
+        return res.sendFile(indexHtmlPath);
+      }
+      const origin = getRequestOrigin(req);
+      const pageUrl = `${origin}/property/${id}`;
+      const meta = buildPropertyShareMeta(property, origin, pageUrl);
+
+      let html = fs.readFileSync(indexHtmlPath, "utf8");
+      html = stripStaticSeoMeta(html);
+      const metaBlock = buildPropertyMetaTagsHtml(meta);
+      if (/<head[^>]*>/i.test(html)) {
+        html = html.replace(/<head([^>]*)>/i, `<head$1>${metaBlock}`);
+      } else {
+        html = `${metaBlock}\n${html}`;
+      }
+
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+      return res.send(html);
+    } catch (err) {
+      console.error("PROPERTY SSR OG ERROR:", err);
+      return res.sendFile(indexHtmlPath);
+    }
+  });
+
   app.get("*", (req, res, next) => {
     if (req.path.startsWith("/api/") || req.path.startsWith("/uploads/") || req.path.startsWith("/apk/")) {
       return next();

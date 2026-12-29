@@ -376,8 +376,18 @@ export default function DesktopPropertyDetailsView({
   };
 
   const handleShare = () => {
+    const pType = property.propertyType || "Property";
+    const loc = [property.district, property.state].filter(Boolean).join(", ");
+    const price = property.price
+      ? property.price >= 10000000
+        ? `₹${(property.price / 10000000).toFixed(2).replace(/\.?0+$/, "")} Cr`
+        : property.price >= 100000
+          ? `₹${(property.price / 100000).toFixed(2).replace(/\.?0+$/, "")} L`
+          : `₹${Math.round(property.price).toLocaleString("en-IN")}`
+      : "";
+    const shareTitle = `${pType}${loc ? ` in ${loc}` : ""}${price ? ` • ${price}` : ""} | Aira Properties`;
     if (navigator.share) {
-      navigator.share({ title: property.title, url: window.location.href });
+      navigator.share({ title: shareTitle, text: shareTitle, url: window.location.href }).catch(() => {});
     } else {
       navigator.clipboard.writeText(window.location.href);
       alert("Link copied to clipboard!");

@@ -15,13 +15,17 @@ if (strpos($file, '..') !== false || strpos($file, '/') !== false || strpos($fil
 
 $reqWidth = isset($_GET['w']) ? intval($_GET['w']) : (isset($_GET['thumb']) ? 600 : 0);
 $reqQuality = isset($_GET['q']) ? max(10, min(100, intval($_GET['q']))) : 82;
+$reqFormat = strtolower(trim($_GET['format'] ?? ''));
+$wantJpeg = ($reqFormat === 'jpg' || $reqFormat === 'jpeg');
 
-// Check local thumbs cache if a thumbnail was requested
-if ($reqWidth > 0) {
+// Check local thumbs cache if a thumbnail or JPEG conversion was requested
+if ($reqWidth > 0 || $wantJpeg) {
     $thumbDir = __DIR__ . '/uploads/thumbs';
-    $thumbPath = $thumbDir . '/' . $reqWidth . '_' . $file;
+    $thumbPath = $wantJpeg
+        ? ($thumbDir . '/jpg_' . $reqWidth . '_' . $file . '.jpg')
+        : ($thumbDir . '/' . $reqWidth . '_' . $file);
     if (file_exists($thumbPath) && filesize($thumbPath) > 0) {
-        header("Content-Type: image/webp");
+        header("Content-Type: " . ($wantJpeg ? "image/jpeg" : "image/webp"));
         header("Cache-Control: public, max-age=31536000, immutable");
         header("Access-Control-Allow-Origin: *");
         header("Access-Control-Allow-Methods: GET, OPTIONS");
@@ -63,23 +67,35 @@ if (file_exists($localOriginal) && filesize($localOriginal) > 0) {
     }
 }
 
-// If thumbnail was requested and we have image data, attempt to resize and cache with GD
-if ($reqWidth > 0 && $data) {
+// If thumbnail or JPEG conversion was requested and we have image data, resize and cache with GD
+if (($reqWidth > 0 || $wantJpeg) && $data) {
     $srcImg = @imagecreatefromstring($data);
     if ($srcImg) {
         $origW = imagesx($srcImg);
-        if ($origW > $reqWidth) {
+        if ($reqWidth > 0 && $origW > $reqWidth) {
             $scaled = imagescale($srcImg, $reqWidth);
             if ($scaled) {
                 imagedestroy($srcImg);
                 $srcImg = $scaled;
             }
         }
-        if (function_exists('imagewebp')) {
-            $thumbDir = __DIR__ . '/uploads/thumbs';
-            if (!is_dir($thumbDir)) {
-                @mkdir($thumbDir, 0755, true);
-            }
+        $thumbDir = __DIR__ . '/uploads/thumbs';
+        if (!is_dir($thumbDir)) {
+            @mkdir($thumbDir, 0755, true);
+        }
+        if ($wantJpeg && function_exists('imagejpeg')) {
+            $thumbPath = $thumbDir . '/jpg_' . $reqWidth . '_' . $file . '.jpg';
+            @imagejpeg($srcImg, $thumbPath, $reqQuality);
+
+            header("Content-Type: image/jpeg");
+            header("Cache-Control: public, max-age=31536000, immutable");
+            header("Access-Control-Allow-Origin: *");
+            header("Access-Control-Allow-Methods: GET, OPTIONS");
+            imagejpeg($srcImg, null, $reqQuality);
+            imagedestroy($srcImg);
+            exit;
+        }
+        if (!$wantJpeg && function_exists('imagewebp')) {
             $thumbPath = $thumbDir . '/' . $reqWidth . '_' . $file;
             @imagewebp($srcImg, $thumbPath, $reqQuality);
 
