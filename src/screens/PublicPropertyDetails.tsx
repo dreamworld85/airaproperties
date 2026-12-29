@@ -369,6 +369,7 @@ export default function PublicPropertyDetails() {
   const [showAdminLeadsModal, setShowAdminLeadsModal] = useState(false);
   const [showPlayStorePopup, setShowPlayStorePopup] = useState(false);
   const [adminContactNumber, setAdminContactNumber] = useState("+91 7012021221");
+  const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 1000);
 
   const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=airaproperties.in";
 
@@ -401,8 +402,6 @@ export default function PublicPropertyDetails() {
       setActiveIdx(idx);
     }
   };
-
-  const [isDesktop, setIsDesktop] = useState(window.innerWidth >= 1000);
 
   useEffect(() => {
     const handleResize = () => {
