@@ -367,7 +367,23 @@ export default function PublicPropertyDetails() {
   const [enableScheduleVisit, setEnableScheduleVisit] = useState(true);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [showAdminLeadsModal, setShowAdminLeadsModal] = useState(false);
+  const [showPlayStorePopup, setShowPlayStorePopup] = useState(false);
   const [adminContactNumber, setAdminContactNumber] = useState("+91 7012021221");
+
+  const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=airaproperties.in";
+
+  useEffect(() => {
+    if (!property || isDesktop) return;
+    if (!property.isMasked && token) return;
+    const win = window as any;
+    const isInInstalledApp =
+      Boolean(win.AiraNativeApp || win.__airaNativeChannel || win.__AIRA_NATIVE_FCM_TOKEN) ||
+      document.referrer.startsWith("android-app://airaproperties.in") ||
+      (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches);
+    if (!isInInstalledApp) {
+      setShowPlayStorePopup(true);
+    }
+  }, [property, isDesktop, token]);
 
   useEffect(() => {
     api.fetchSetting("admin_contact_number").then((res) => {
@@ -486,8 +502,18 @@ export default function PublicPropertyDetails() {
 
   function handleShare() {
     const url = window.location.href;
+    const pType = property?.propertyType || "Property";
+    const loc = [property?.district, property?.state].filter(Boolean).join(", ");
+    const price = property?.price
+      ? property.price >= 10000000
+        ? `₹${(property.price / 10000000).toFixed(2).replace(/\.?0+$/, "")} Cr`
+        : property.price >= 100000
+          ? `₹${(property.price / 100000).toFixed(2).replace(/\.?0+$/, "")} L`
+          : `₹${Math.round(property.price).toLocaleString("en-IN")}`
+      : "";
+    const shareTitle = `${pType}${loc ? ` in ${loc}` : ""}${price ? ` • ${price}` : ""} | Aira Properties`;
     if (navigator.share) {
-      navigator.share({ title: property?.title, url }).catch(() => {});
+      navigator.share({ title: shareTitle, text: shareTitle, url }).catch(() => {});
     } else {
       navigator.clipboard.writeText(url);
     }
@@ -582,17 +608,6 @@ export default function PublicPropertyDetails() {
           <p className="text-sm font-semibold text-gray-700">Please sign in to view property details...</p>
         </div>
       </div>
-    );
-  }
-
-  const showInterstitial = !token && !bypassInterstitial;
-
-  if (showInterstitial) {
-    return (
-      <AppDownloadInterstitial 
-        propertyTitle={property.title} 
-        onMaybeLater={() => setBypassInterstitial(true)} 
-      />
     );
   }
 
@@ -1047,115 +1062,7 @@ View Details: ${window.location.origin}/property/${property.id}`;
             })()}
           </div>
 
-        {property.isMasked ? (
-          <div className="flex flex-col gap-4 mt-2 font-display pb-6">
-            {/* Premium App Download Banner */}
-            <div className="bg-gradient-to-br from-ink via-charcoal to-forest text-white border border-white/10 rounded-[28px] p-5 text-left shadow-xl relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gold/10 rounded-full blur-3xl pointer-events-none" />
-              
-              <div className="relative z-10 flex flex-col md:flex-row gap-5 items-center justify-between">
-                {/* Left Side: Content & Actions */}
-                <div className="flex-1 flex flex-col gap-4">
-                  <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-gold/25 text-gold flex items-center justify-center shrink-0 shadow-inner">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="animate-bounce">
-                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 className="font-extrabold text-sm text-cream tracking-wide">Unlock Details in Mobile App</h3>
-                      <p className="text-[10px] text-white/70 mt-0.5 leading-relaxed font-semibold">
-                        To safeguard owner privacy and prevent scraping, detailed features, map coordinates, and contact details are restricted to our mobile application.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* What they unlock in app */}
-                  <div className="flex flex-col gap-2 bg-black/25 border border-white/5 p-3 rounded-2xl text-[10px] font-semibold text-white/90 leading-relaxed">
-                    <div className="flex items-center gap-2">
-                      <span className="text-gold">✔</span>
-                      <span>Direct Call & WhatsApp to Verified Owners/Agents</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-gold">✔</span>
-                      <span>Exact Local Map & Neighborhood Navigation</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-gold">✔</span>
-                      <span>Push Notifications on matching listings</span>
-                    </div>
-                  </div>
-
-                  {/* Primary Download CTAs */}
-                  <div className="flex flex-col gap-2 font-bold mt-1">
-                    <button
-                      onClick={() => window.open(window.location.origin + "/login", "_blank")}
-                      className="w-full bg-gradient-to-r from-gold to-amber-500 hover:from-amber-500 hover:to-gold text-ink py-3 rounded-xl text-xs font-black text-center shadow-lg transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2"
-                    >
-                      <Download size={14} className="stroke-[3]" />
-                      <span>Download Mobile App</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Right Side: QR Code in the green box */}
-                <div className="shrink-0 flex flex-col items-center gap-2 bg-black/20 border border-white/5 p-3 rounded-2xl text-center w-24 sm:w-28">
-                  <div className="w-16 h-16 bg-white p-1 rounded-xl flex items-center justify-center shadow-inner">
-                    <svg viewBox="0 0 100 100" className="w-full h-full text-ink">
-                      <rect x="0" y="0" width="100" height="100" fill="white" />
-                      <rect x="5" y="5" width="25" height="25" fill="currentColor" />
-                      <rect x="10" y="10" width="15" height="15" fill="white" />
-                      <rect x="13" y="13" width="9" height="9" fill="currentColor" />
-
-                      <rect x="70" y="5" width="25" height="25" fill="currentColor" />
-                      <rect x="75" y="10" width="15" height="15" fill="white" />
-                      <rect x="78" y="13" width="9" height="9" fill="currentColor" />
-
-                      <rect x="5" y="70" width="25" height="25" fill="currentColor" />
-                      <rect x="10" y="75" width="15" height="15" fill="white" />
-                      <rect x="13" y="78" width="9" height="9" fill="currentColor" />
-
-                      <rect x="35" y="5" width="5" height="15" fill="currentColor" />
-                      <rect x="45" y="10" width="10" height="5" fill="currentColor" />
-                      <rect x="60" y="5" width="5" height="5" fill="currentColor" />
-                      
-                      <rect x="35" y="25" width="10" height="5" fill="currentColor" />
-                      <rect x="50" y="20" width="5" height="15" fill="currentColor" />
-                      <rect x="60" y="25" width="5" height="5" fill="currentColor" />
-
-                      <rect x="5" y="35" width="15" height="5" fill="currentColor" />
-                      <rect x="10" y="45" width="5" height="10" fill="currentColor" />
-                      <rect x="25" y="35" width="10" height="5" fill="currentColor" />
-
-                      <rect x="35" y="35" width="5" height="5" fill="currentColor" />
-                      <rect x="45" y="40" width="25" height="5" fill="currentColor" />
-                      <rect x="75" y="35" width="15" height="5" fill="currentColor" />
-                      
-                      <rect x="35" y="50" width="10" height="10" fill="currentColor" />
-                      <rect x="50" y="45" width="5" height="15" fill="currentColor" />
-                      <rect x="65" y="50" width="15" height="5" fill="currentColor" />
-
-                      <rect x="5" y="60" width="5" height="5" fill="currentColor" />
-                      <rect x="15" y="60" width="10" height="5" fill="currentColor" />
-                      <rect x="25" y="50" width="5" height="15" fill="currentColor" />
-
-                      <rect x="35" y="70" width="15" height="5" fill="currentColor" />
-                      <rect x="55" y="75" width="5" height="10" fill="currentColor" />
-                      <rect x="70" y="70" width="10" height="5" fill="currentColor" />
-
-                      <rect x="35" y="80" width="5" height="15" fill="currentColor" />
-                      <rect x="45" y="85" width="15" height="5" fill="currentColor" />
-                      <rect x="70" y="80" width="5" height="15" fill="currentColor" />
-                      <rect x="80" y="85" width="15" height="5" fill="currentColor" />
-                    </svg>
-                  </div>
-                  <span className="text-[8px] font-bold text-cream tracking-wide leading-none">Scan to Install</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : (
+        {!property.isMasked && (
             <>
             {/* 3. OWNER / AGENT CARD SECTION matching Image */}
             <div className="flex items-center justify-between p-4 sm:p-5 bg-[#FAF8F3] rounded-3xl border border-gray-200/80 gap-3 shadow-xs">
@@ -1648,6 +1555,89 @@ View Details: ${window.location.origin}/property/${property.id}`;
         />
       )}
       {property && !property.isMasked && <BottomNav />}
+
+      {/* Google Play Store Install Popup Modal (Mobile) */}
+      {showPlayStorePopup && !isDesktop && (
+        <div
+          className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-xs flex items-center justify-center p-5 animate-in fade-in duration-200"
+          onClick={() => setShowPlayStorePopup(false)}
+        >
+          <div
+            className="bg-white rounded-3xl w-full max-w-[360px] p-6 shadow-2xl border border-slate-100 relative flex flex-col items-center text-center animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={() => setShowPlayStorePopup(false)}
+              aria-label="Close Play Store popup"
+              className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-600 flex items-center justify-center transition-all cursor-pointer"
+            >
+              <X size={16} className="stroke-[2.5]" />
+            </button>
+
+            {/* App Icon */}
+            <div className="w-[72px] h-[72px] rounded-[20px] bg-[#eef9fe] border border-sky-100 shadow-md overflow-hidden mb-3.5 mt-1">
+              <img
+                src="/app-icon.png"
+                alt="Aira Properties"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = "/app-icon.svg";
+                }}
+              />
+            </div>
+
+            <h3 className="font-display font-extrabold text-lg text-ink leading-snug">
+              Get Aira Properties App
+            </h3>
+            <p className="text-xs text-slate-600 font-medium leading-relaxed mt-1.5 px-1">
+              Install from Google Play to unlock exact property location, map navigation, and direct Call &amp; WhatsApp with verified owners.
+            </p>
+
+            {/* Google Play Store Primary CTA */}
+            <a
+              href={PLAY_STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 w-full py-3.5 px-4 bg-[#01875F] hover:bg-[#01704F] active:scale-[0.98] text-white rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2.5 no-underline"
+            >
+              <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
+                <path fill="#ffffff" d="M3.609 1.814L13.792 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.335V3.149c0-.517.224-.998.609-1.335z" />
+                <path fill="#e2f7ec" d="M17.27 8.522L13.792 12 3.609 1.814c.385-.336.93-.47 1.473-.285l.093.038 12.095 6.955z" />
+                <path fill="#fef3c7" d="M20.43 10.34c1.093.628 1.093 2.692 0 3.32l-3.16 1.818L13.792 12l3.478-3.478 3.16 1.818z" />
+                <path fill="#fde2e2" d="M13.792 12l3.478 3.478-12.095 6.955-.093.038a1.55 1.55 0 0 1-1.473-.285L13.792 12z" />
+              </svg>
+              <span className="text-sm font-extrabold tracking-wide">
+                Get it on Google Play
+              </span>
+            </a>
+
+            {/* Secondary Actions */}
+            <div className="mt-3.5 flex items-center justify-center gap-4 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPlayStorePopup(false);
+                  if (id) localStorage.setItem("pending_deep_link", `/property/${id}`);
+                  navigate("/login", { state: { from: `/property/${id}` } });
+                }}
+                className="text-forest hover:underline cursor-pointer bg-transparent border-0"
+              >
+                Sign in on Web
+              </button>
+              <span className="text-slate-300">•</span>
+              <button
+                type="button"
+                onClick={() => setShowPlayStorePopup(false)}
+                className="text-slate-500 hover:text-slate-700 cursor-pointer bg-transparent border-0"
+              >
+                Maybe later
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Interactive Media Lightbox Modal */}
       {lightboxIdx !== null && property && (

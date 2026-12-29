@@ -39,10 +39,12 @@ export default function AppDownloadInterstitial({ propertyTitle, onMaybeLater }:
     );
   }
 
+  const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=airaproperties.in";
+
   const handleStoreRedirect = () => {
     const isAndroid = /Android/i.test(navigator.userAgent);
-    const storeUrl = isAndroid ? settings.google_play_url : settings.app_store_url;
-    window.open(storeUrl || "https://play.google.com/store", "_blank");
+    const storeUrl = isAndroid ? (settings.google_play_url || PLAY_STORE_URL) : settings.app_store_url;
+    window.open(storeUrl || PLAY_STORE_URL, "_blank");
   };
 
   return (
@@ -153,17 +155,21 @@ export default function AppDownloadInterstitial({ propertyTitle, onMaybeLater }:
 
             {/* Official Store Badge buttons */}
             <div className="flex flex-col items-center gap-3 mt-3 px-2">
-              {/* Direct Download Android App Button */}
+              {/* Google Play Store Button */}
               <a 
-                href="/airaproperties.apk"
-                download="airaproperties.apk"
-                className="w-full py-3 px-4 bg-black hover:bg-neutral-900 text-white rounded-xl shadow-md active:scale-95 transition-all flex items-center justify-center gap-2.5 font-sans"
+                href={PLAY_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-3 px-4 bg-[#01875F] hover:bg-[#01704F] text-white rounded-xl shadow-md active:scale-95 transition-all flex items-center justify-center gap-2.5 font-sans"
               >
-                <svg viewBox="0 0 24 24" className="w-5 h-5 text-[#3DDC84]" fill="currentColor">
-                  <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.551 0 .9993.4482.9993.9993.0001.5511-.4483.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5802 8.411 13.8407 8.0872 12 8.0872c-1.8413 0-3.5804.3238-5.1373.8625L4.8404 5.4467a.416.416 0 00-.5676-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3432-4.1021-2.6889-7.5743-6.1185-9.4396" />
+                <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
+                  <path fill="#ffffff" d="M3.609 1.814L13.792 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.335V3.149c0-.517.224-.998.609-1.335z" />
+                  <path fill="#e2f7ec" d="M17.27 8.522L13.792 12 3.609 1.814c.385-.336.93-.47 1.473-.285l.093.038 12.095 6.955z" />
+                  <path fill="#fef3c7" d="M20.43 10.34c1.093.628 1.093 2.692 0 3.32l-3.16 1.818L13.792 12l3.478-3.478 3.16 1.818z" />
+                  <path fill="#fde2e2" d="M13.792 12l3.478 3.478-12.095 6.955-.093.038a1.55 1.55 0 0 1-1.473-.285L13.792 12z" />
                 </svg>
                 <span className="text-xs font-black tracking-wide">
-                  Download Android App (APK)
+                  Get it on Google Play
                 </span>
               </a>
 
@@ -184,9 +190,12 @@ export default function AppDownloadInterstitial({ propertyTitle, onMaybeLater }:
 
             </div>
 
-            {/* Maybe Later link to close and return to landing */}
+            {/* Maybe Later link to close and continue */}
             <button 
-              onClick={() => setShowPromptModal(false)}
+              onClick={() => {
+                setShowPromptModal(false);
+                onMaybeLater();
+              }}
               className="text-[10px] font-black text-slate-500 hover:text-ink text-center underline mt-3.5 transition-colors cursor-pointer"
             >
               Maybe later
